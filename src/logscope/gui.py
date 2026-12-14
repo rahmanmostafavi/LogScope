@@ -197,7 +197,8 @@ class LogScopeWindow(QMainWindow):
             f"Matched: {total:,}    Displayed: {displayed:,}    Severity: {levels or 'None'}"
         )
         self.status_label.setText(
-            f"Analysis complete. {total:,} matching entries; display limited to {_MAX_DISPLAY_ROWS:,} rows."
+            f"Analysis complete. {total:,} matching entries; "
+            f"display limited to {_MAX_DISPLAY_ROWS:,} rows."
             if total > _MAX_DISPLAY_ROWS
             else f"Analysis complete. {total:,} matching entries."
         )
