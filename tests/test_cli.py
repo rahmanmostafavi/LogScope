@@ -300,7 +300,7 @@ def test_analyze_cli_enables_seasonal_anomaly_detection(tmp_path):
                 for _ in range(count)
             )
     log_file.write_text(
-        "".join(json.dumps(record) + "\\n" for record in records),
+        "".join(json.dumps(record) + "\n" for record in records),
         encoding="utf-8",
     )
     output = tmp_path / "seasonal-anomalies.json"
