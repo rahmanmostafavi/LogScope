@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QPainter, QPalette
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QComboBox,
     QFileDialog,
     QGridLayout,
@@ -16,6 +17,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QPushButton,
+    QSpinBox,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -120,6 +122,8 @@ class AnalysisWorker(QThread):
         since: str,
         until: str,
         interval: str,
+        seasonal: bool = False,
+        seasonal_cycles: int = 3,
     ) -> None:
         super().__init__()
         self.path = path
@@ -129,6 +133,8 @@ class AnalysisWorker(QThread):
         self.since = since or None
         self.until = until or None
         self.interval = interval
+        self.seasonal = seasonal
+        self.seasonal_cycles = seasonal_cycles
 
     def _entries(self):
         return filter_entries(
@@ -149,7 +155,12 @@ class AnalysisWorker(QThread):
                     rows.append(entry)
             timeline = build_timeline(self._entries(), interval=self.interval)
             groups = build_error_groups(self._entries())
-            anomalies = detect_anomalies(self._entries(), interval=self.interval)
+            anomalies = detect_anomalies(
+                self._entries(),
+                interval=self.interval,
+                seasonal=self.seasonal,
+                seasonal_cycles=self.seasonal_cycles,
+            )
             self.completed.emit(summary, rows, summary.total_entries, timeline, groups, anomalies)
         except Exception as exc:
             self.failed.emit(str(exc))
@@ -193,6 +204,11 @@ class LogScopeWindow(QMainWindow):
         self.until_input.setPlaceholderText("Until (ISO 8601 or YYYY-MM-DD)")
         self.interval_input = QComboBox()
         self.interval_input.addItems(["minute", "hour", "day"])
+        self.seasonal_input = QCheckBox("Seasonal baseline")
+        self.seasonal_cycles_input = QSpinBox()
+        self.seasonal_cycles_input.setRange(3, 100)
+        self.seasonal_cycles_input.setValue(3)
+        self.seasonal_cycles_input.setToolTip("Number of previous daily or weekly cycles")
         filters.addWidget(QLabel("Levels"), 0, 0)
         filters.addWidget(self.level_input, 0, 1)
         filters.addWidget(QLabel("Contains"), 0, 2)
@@ -205,6 +221,9 @@ class LogScopeWindow(QMainWindow):
         filters.addWidget(self.until_input, 2, 1)
         filters.addWidget(QLabel("Timeline interval"), 2, 2)
         filters.addWidget(self.interval_input, 2, 3)
+        filters.addWidget(self.seasonal_input, 3, 0, 1, 2)
+        filters.addWidget(QLabel("Seasonal cycles"), 3, 2)
+        filters.addWidget(self.seasonal_cycles_input, 3, 3)
         layout.addLayout(filters)
 
         actions = QHBoxLayout()
@@ -254,7 +273,17 @@ class LogScopeWindow(QMainWindow):
         self.log_table = self._create_table(["Timestamp", "Level", "Message", "Line"])
         self.timeline_table = self._create_table(["Time bucket", "Total", "Severity breakdown"])
         self.anomalies_table = self._create_table(
-            ["Time", "Type", "Metric", "Observed", "Baseline median", "Threshold", "Message"]
+            [
+                "Time",
+                "Type",
+                "Metric",
+                "Observed",
+                "Baseline median",
+                "Threshold",
+                "Baseline mode",
+                "Samples",
+                "Message",
+            ]
         )
         self.groups_table = self._create_table(
             [
@@ -345,6 +374,8 @@ class LogScopeWindow(QMainWindow):
             self.since_input.text().strip(),
             self.until_input.text().strip(),
             self.interval_input.currentText(),
+            self.seasonal_input.isChecked(),
+            self.seasonal_cycles_input.value(),
         )
         self._worker.completed.connect(self._show_results)
         self._worker.failed.connect(self._show_error)
@@ -401,6 +432,8 @@ class LogScopeWindow(QMainWindow):
                 str(item["observed"]),
                 str(item["baseline_median"]),
                 str(item["threshold"]),
+                item.get("baseline_mode", "rolling"),
+                str(item.get("baseline_samples", "")),
                 item["message"] or "",
             )
             for column, value in enumerate(values):
