@@ -26,16 +26,44 @@ def main() -> None:
     """Analyze and report on application log files."""
 
 
+def _filtered_entries(
+    path: Path,
+    levels: list[str] | None,
+    contains: str | None,
+    regex: str | None,
+    since: str | None,
+    until: str | None,
+):
+    return filter_entries(
+        iter_entries(path),
+        levels=levels,
+        contains=contains,
+        regex=regex,
+        since=since,
+        until=until,
+    )
+
+
 @app.command("analyze")
 def analyze_file(
     path: Annotated[Path, typer.Argument(exists=True, readable=True, dir_okay=False)],
-    level: Annotated[list[str] | None, typer.Option("--level", help="Filter by severity; repeat to select multiple levels.")] = None,
+    level: Annotated[
+        list[str] | None,
+        typer.Option("--level", help="Filter by severity; repeat to select multiple levels."),
+    ] = None,
     contains: Annotated[
         str | None, typer.Option("--contains", help="Case-insensitive text filter.")
     ] = None,
-    regex: Annotated[str | None, typer.Option("--regex", help="Case-insensitive regular expression filter.")] = None,
-    since: Annotated[str | None, typer.Option("--since", help="Include entries at or after this ISO 8601 timestamp.")] = None,
-    until: Annotated[str | None, typer.Option("--until", help="Include entries through this ISO 8601 timestamp or date (inclusive).")] = None,
+    regex: Annotated[
+        str | None, typer.Option("--regex", help="Case-insensitive regular expression filter.")
+    ] = None,
+    since: Annotated[
+        str | None, typer.Option("--since", help="Include entries at or after this ISO 8601 timestamp.")
+    ] = None,
+    until: Annotated[
+        str | None,
+        typer.Option("--until", help="Include entries through this ISO 8601 timestamp or date (inclusive)."),
+    ] = None,
     json_output: Annotated[
         Path | None, typer.Option("--json", help="Write summary JSON to this path.")
     ] = None,
@@ -69,17 +97,17 @@ def analyze_file(
 
         summary = analyze(
             path,
-            filter_entries(iter_entries(path), levels=level, contains=contains, regex=regex, since=since, until=until),
+            _filtered_entries(path, level, contains, regex, since, until),
         )
         error_groups = None
         if groups_json:
             error_groups = build_error_groups(
-                filter_entries(iter_entries(path), levels=level, contains=contains, regex=regex, since=since, until=until)
+                _filtered_entries(path, level, contains, regex, since, until)
             )
         timeline = None
         if timeline_requested:
             timeline = build_timeline(
-                filter_entries(iter_entries(path), levels=level, contains=contains, regex=regex, since=since, until=until),
+                _filtered_entries(path, level, contains, regex, since, until),
                 interval=interval,
             )
     except (OSError, ValueError, json.JSONDecodeError, re.error) as exc:
@@ -135,7 +163,9 @@ def analyze_file(
             for group in error_groups:
                 groups_table.add_row(
                     str(group["count"]),
-                    ", ".join(f"{name}: {count}" for name, count in group["level_counts"].items()),
+                    ", ".join(
+                        f"{name}: {count}" for name, count in group["level_counts"].items()
+                    ),
                     group["message"][:180],
                 )
             console.print(groups_table)
