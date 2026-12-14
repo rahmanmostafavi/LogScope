@@ -4,7 +4,7 @@ LogScope is a streaming log analysis and diagnostics tool for developers and ope
 
 ## Features
 
-- Stream processing for large files
+- Stream processing for large TXT, LOG, and JSONL files
 - TXT, LOG, JSON, and JSONL input
 - Filter by severity, text, and regular expression
 - Basic statistics: total entries, severity counts, and frequent messages
@@ -37,7 +37,7 @@ Supported severity names are TRACE, DEBUG, INFO, WARNING, WARN, ERROR, and CRITI
 ## Input formats
 
 - **TXT / LOG:** one event per line. A timestamp and severity are detected when present.
-- **JSON:** a JSON array or a single JSON object.
+- **JSON:** a JSON array or a single JSON object. Standard JSON documents are parsed as a whole; use JSONL for very large structured logs.
 - **JSONL:** one JSON object per line.
 
 For structured records, LogScope looks for common fields such as `timestamp`, `time`, `level`, `severity`, `message`, and `msg`. Unrecognized fields are preserved in the entry's `fields` mapping.
