@@ -12,10 +12,10 @@ from logscope.engine import analyze, filter_entries
 from logscope.exports import (
     export_anomalies_html,
     export_anomalies_json,
-    export_incidents_html,
-    export_incidents_json,
     export_error_groups_csv,
     export_error_groups_html,
+    export_incidents_html,
+    export_incidents_json,
     export_summary_csv,
     export_summary_html,
     export_timeline_csv,
