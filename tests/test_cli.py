@@ -99,8 +99,10 @@ def test_analyze_cli_reports_invalid_regex(tmp_path):
 def test_analyze_cli_exports_recurring_error_groups(tmp_path):
     log_file = tmp_path / "application.jsonl"
     log_file.write_text(
-        '{"timestamp":"2026-01-01T10:00:00","level":"ERROR","message":"Request 123 failed for user 456"}\n'
-        '{"timestamp":"2026-01-01T10:05:00","level":"CRITICAL","message":"Request 987 failed for user 654"}\n'
+        '{"timestamp":"2026-01-01T10:00:00","level":"ERROR",'
+        '"message":"Request 123 failed for user 456"}\n'
+        '{"timestamp":"2026-01-01T10:05:00","level":"CRITICAL",'
+        '"message":"Request 987 failed for user 654"}\n'
         '{"timestamp":"2026-01-01T10:10:00","level":"INFO","message":"service started"}\n',
         encoding="utf-8",
     )
