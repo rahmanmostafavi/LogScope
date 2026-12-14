@@ -53,7 +53,8 @@ def test_root_cause_reports_insufficient_evidence_and_validates_options():
         "start_timestamp": "2026-01-01T10",
         "end_timestamp": "2026-01-01T10",
     }
-    assert analyze_root_causes([incident], [], interval="hour")[0]["root_cause_status"] == "insufficient_evidence"
+    result = analyze_root_causes([incident], [], interval="hour")
+    assert result[0]["root_cause_status"] == "insufficient_evidence"
     try:
         analyze_root_causes([], [], lookback_buckets=-1)
     except ValueError as exc:
