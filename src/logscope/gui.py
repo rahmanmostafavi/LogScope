@@ -2,7 +2,7 @@ import json
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import QThread, Signal, Qt
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -13,6 +13,8 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMainWindow,
+    QPainter,
+    QPalette,
     QMessageBox,
     QPushButton,
     QTableWidget,
@@ -33,6 +35,70 @@ from logscope.exports import (
 from logscope.parsers import iter_entries
 
 _MAX_DISPLAY_ROWS = 5000
+
+
+class TimelineChart(QWidget):
+    """Render timeline totals as a compact, palette-aware bar chart."""
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self._buckets = []
+        self.setMinimumHeight(220)
+
+    def set_buckets(self, buckets: list[dict]) -> None:
+        self._buckets = list(buckets)
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        del event
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        text_color = self.palette().color(QPalette.ColorRole.Text)
+        muted_color = self.palette().color(QPalette.ColorRole.Mid)
+        bar_color = self.palette().color(QPalette.ColorRole.Highlight)
+        plot = self.rect().adjusted(52, 16, -16, -38)
+
+        painter.setPen(text_color)
+        if not self._buckets:
+            painter.drawText(
+                plot, Qt.AlignmentFlag.AlignCenter, "Run an analysis to view the timeline."
+            )
+            return
+
+        # Aggregate long timelines into at most 60 visual bars without changing report data.
+        step = max(1, (len(self._buckets) + 59) // 60)
+        points = []
+        for start in range(0, len(self._buckets), step):
+            chunk = self._buckets[start : start + step]
+            points.append((chunk[0]["timestamp"], sum(item["total"] for item in chunk)))
+
+        maximum = max(value for _, value in points) or 1
+        painter.setPen(muted_color)
+        painter.drawLine(plot.left(), plot.bottom(), plot.right(), plot.bottom())
+        painter.drawLine(plot.left(), plot.top(), plot.left(), plot.bottom())
+
+        slot_width = plot.width() / len(points)
+        bar_width = max(1.0, slot_width * 0.72)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(bar_color)
+        for index, (_, value) in enumerate(points):
+            bar_height = plot.height() * value / maximum
+            x = plot.left() + index * slot_width + (slot_width - bar_width) / 2
+            y = plot.bottom() - bar_height
+            painter.drawRect(round(x), round(y), max(1, round(bar_width)), round(bar_height))
+
+        painter.setPen(text_color)
+        painter.drawText(4, plot.top() + 5, str(maximum))
+        painter.drawText(4, plot.bottom(), "0")
+        label_count = min(6, len(points))
+        for index in range(label_count):
+            point_index = round(index * (len(points) - 1) / max(1, label_count - 1))
+            x = plot.left() + point_index * slot_width
+            painter.drawText(
+                round(x - 35), plot.bottom() + 22, 70, 16,
+                Qt.AlignmentFlag.AlignHCenter,
+                points[point_index][0],
+            )
 
 
 class AnalysisWorker(QThread):
@@ -177,8 +243,13 @@ class LogScopeWindow(QMainWindow):
                 "Fingerprint",
             ]
         )
+        self.timeline_chart = TimelineChart()
+        timeline_page = QWidget()
+        timeline_layout = QVBoxLayout(timeline_page)
+        timeline_layout.addWidget(self.timeline_chart)
+        timeline_layout.addWidget(self.timeline_table, 1)
         self.tabs.addTab(self.log_table, "Log entries")
-        self.tabs.addTab(self.timeline_table, "Timeline")
+        self.tabs.addTab(timeline_page, "Timeline")
         self.tabs.addTab(self.groups_table, "Recurring errors")
         layout.addWidget(self.tabs, 1)
 
@@ -256,6 +327,7 @@ class LogScopeWindow(QMainWindow):
         self._summary = summary
         self._timeline = timeline
         self._groups = groups
+        self.timeline_chart.set_buckets(timeline)
 
         self.log_table.setRowCount(len(entries))
         for row, entry in enumerate(entries):
