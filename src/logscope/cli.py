@@ -7,10 +7,10 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from logscope.analytics import build_error_groups, build_timeline
+from logscope.analytics import build_error_groups, build_timeline, detect_anomalies
 from logscope.engine import analyze, filter_entries
 from logscope.exports import (
-    export_error_groups_csv,
+    export_anomalies_html,\n    export_anomalies_json,\n    export_error_groups_csv,
     export_error_groups_html,
     export_summary_csv,
     export_summary_html,
@@ -100,9 +100,24 @@ def analyze_file(
     groups_html: Annotated[
         Path | None, typer.Option("--groups-html", help="Write recurring error groups as HTML.")
     ] = None,
+    anomalies_json: Annotated[
+        Path | None, typer.Option("--anomalies-json", help="Write anomaly findings as JSON.")
+    ] = None,
+    anomalies_html: Annotated[
+        Path | None, typer.Option("--anomalies-html", help="Write anomaly findings as HTML.")
+    ] = None,
+    baseline_buckets: Annotated[
+        int, typer.Option("--baseline-buckets", min=3, help="Number of prior buckets used as baseline.")
+    ] = 5,
+    sensitivity: Annotated[
+        float, typer.Option("--sensitivity", min=0.1, help="Anomaly sensitivity; higher values reduce alerts.")
+    ] = 3.0,
+    minimum_anomaly_count: Annotated[
+        int, typer.Option("--minimum-anomaly-count", min=1, help="Minimum count required for spike alerts.")
+    ] = 3,
 ) -> None:
     """Analyze a log file and optionally export summary and timeline reports."""
-    timeline_requested = any((timeline_output, timeline_csv, timeline_html))
+    timeline_requested = any((timeline_output, timeline_csv, timeline_html))\n    anomalies_requested = any((anomalies_json, anomalies_html))
     try:
         if timeline_requested and interval not in {"minute", "hour", "day"}:
             raise ValueError("Interval must be one of: minute, hour, day.")
@@ -186,6 +201,31 @@ def analyze_file(
                     group["message"][:180],
                 )
             console.print(groups_table)
+
+    if anomalies is not None:
+        console.print(f"Anomalies detected: [bold]{len(anomalies)}[/bold]")
+        if anomalies:
+            anomaly_table = Table(title="Detected anomalies")
+            anomaly_table.add_column("Time")
+            anomaly_table.add_column("Type")
+            anomaly_table.add_column("Observed", justify="right")
+            anomaly_table.add_column("Baseline", justify="right")
+            anomaly_table.add_column("Message")
+            for item in anomalies:
+                anomaly_table.add_row(
+                    item["timestamp"],
+                    item["type"],
+                    str(item["observed"]),
+                    str(item["baseline_median"]),
+                    (item["message"] or "")[:100],
+                )
+            console.print(anomaly_table)
+        if anomalies_json:
+            export_anomalies_json(anomalies, anomalies_json, source=str(path), interval=interval)
+            console.print(f"[green]Anomaly JSON written:[/green] {anomalies_json}")
+        if anomalies_html:
+            export_anomalies_html(anomalies, anomalies_html, source=str(path), interval=interval)
+            console.print(f"[green]Anomaly HTML written:[/green] {anomalies_html}")
 
     if timeline is not None:
         if timeline_output:
