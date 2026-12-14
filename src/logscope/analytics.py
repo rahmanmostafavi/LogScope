@@ -147,6 +147,8 @@ def detect_anomalies(
     drop_ratio: float = 0.5,
     minimum_baseline_events: int = 5,
     group_by: str | None = None,
+    seasonal: bool = False,
+    seasonal_cycles: int = 3,
 ) -> list[dict[str, Any]]:
     """Detect anomalies globally or against independent per-field baselines.
 
@@ -168,7 +170,11 @@ def detect_anomalies(
         raise ValueError("Minimum baseline events must be at least 1.")
     if group_by is not None and not group_by.strip():
         raise ValueError("Group-by field must not be empty.")
+    if seasonal_cycles < 3:
+        raise ValueError("Seasonal baseline must contain at least 3 cycles.")
 
+    seasonal_periods = {"minute": 1440, "hour": 24, "day": 7}
+    seasonal_period = seasonal_periods[interval]
     _, timestamp_format = _INTERVAL_FORMATS[interval]
     delta = _INTERVAL_DELTAS[interval]
     grouped_buckets: dict[str, dict[datetime, dict[str, Any]]] = {}
@@ -217,10 +223,21 @@ def detect_anomalies(
             )
             current += delta
 
-        for index in range(baseline_buckets, len(timeline)):
+        minimum_history = seasonal_period * seasonal_cycles if seasonal else baseline_buckets
+        for index in range(minimum_history, len(timeline)):
             timestamp, current_bucket = timeline[index]
-            history = [item[1] for item in timeline[index - baseline_buckets : index]]
+            if seasonal:
+                history = [
+                    timeline[index - seasonal_period * cycle][1]
+                    for cycle in range(seasonal_cycles, 0, -1)
+                ]
+            else:
+                history = [item[1] for item in timeline[index - baseline_buckets : index]]
             label = timestamp.strftime(timestamp_format)
+            baseline_metadata = {
+                "baseline_mode": "seasonal" if seasonal else "rolling",
+                "baseline_samples": len(history),
+            }
 
             error_history = [item["errors"] for item in history]
             error_median = median(error_history)
@@ -241,6 +258,8 @@ def detect_anomalies(
                     "threshold": error_threshold,
                     "message": None,
                 }
+                finding.update(baseline_metadata)
+                finding.update(baseline_metadata)
                 if group_by is not None:
                     finding.update({"group_by": group_by, "group": group_value})
                 anomalies.append(finding)
@@ -269,6 +288,7 @@ def detect_anomalies(
                         "threshold": threshold,
                         "message": message_samples.get(fingerprint, fingerprint),
                     }
+                    finding.update(baseline_metadata)
                     if group_by is not None:
                         finding.update({"group_by": group_by, "group": group_value})
                     anomalies.append(finding)
