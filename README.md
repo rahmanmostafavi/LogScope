@@ -44,7 +44,7 @@ Timeline output groups timestamped records into minute, hour, or day buckets. Ea
 
 Timeline generation performs a second streaming pass over the source file when requested. It does not retain individual log records in memory. CSV exports use UTF-8 with a BOM for spreadsheet compatibility. HTML exports escape log messages and source values before rendering.
 
-## Input formats
+## Recurring error groups\n\nUse `--groups-json` to group ERROR and CRITICAL entries by normalized message fingerprint. The JSON report includes a stable fingerprint, representative message, occurrence count, severity breakdown, and first/last timestamps. Grouping performs an additional streaming pass and retains one aggregate per distinct normalized message. Review representative messages because normalization of numeric and hexadecimal tokens may combine distinct errors.\n\n## Input formats
 
 - **TXT / LOG:** one event per line. A timestamp and severity are detected when present.
 - **JSON:** a JSON array or a single JSON object. Standard JSON documents are parsed as a whole; use JSONL for very large structured logs.
