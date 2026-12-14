@@ -95,7 +95,6 @@ def test_analyze_cli_reports_invalid_regex(tmp_path):
     assert "Analysis failed:" in result.output
 
 
-
 def test_analyze_cli_exports_recurring_error_groups(tmp_path):
     log_file = tmp_path / "application.jsonl"
     log_file.write_text(
