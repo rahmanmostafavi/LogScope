@@ -259,7 +259,6 @@ def detect_anomalies(
                     "message": None,
                 }
                 finding.update(baseline_metadata)
-                finding.update(baseline_metadata)
                 if group_by is not None:
                     finding.update({"group_by": group_by, "group": group_value})
                 anomalies.append(finding)
@@ -307,6 +306,7 @@ def detect_anomalies(
                     "threshold": total_median * (1 - drop_ratio),
                     "message": None,
                 }
+                finding.update(baseline_metadata)
                 if group_by is not None:
                     finding.update({"group_by": group_by, "group": group_value})
                 anomalies.append(finding)
