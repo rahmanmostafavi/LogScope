@@ -10,10 +10,10 @@ from rich.table import Table
 from logscope.analytics import build_error_groups, build_timeline
 from logscope.engine import analyze, filter_entries
 from logscope.exports import (
-    export_summary_csv,
-    export_summary_html,
     export_error_groups_csv,
     export_error_groups_html,
+    export_summary_csv,
+    export_summary_html,
     export_timeline_csv,
     export_timeline_html,
 )
