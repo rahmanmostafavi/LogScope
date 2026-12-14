@@ -10,7 +10,9 @@ from rich.table import Table
 from logscope.analytics import build_error_groups, build_timeline, detect_anomalies
 from logscope.engine import analyze, filter_entries
 from logscope.exports import (
-    export_anomalies_html,\n    export_anomalies_json,\n    export_error_groups_csv,
+    export_anomalies_html,
+    export_anomalies_json,
+    export_error_groups_csv,
     export_error_groups_html,
     export_summary_csv,
     export_summary_html,
@@ -117,7 +119,8 @@ def analyze_file(
     ] = 3,
 ) -> None:
     """Analyze a log file and optionally export summary and timeline reports."""
-    timeline_requested = any((timeline_output, timeline_csv, timeline_html))\n    anomalies_requested = any((anomalies_json, anomalies_html))
+    timeline_requested = any((timeline_output, timeline_csv, timeline_html))
+    anomalies_requested = any((anomalies_json, anomalies_html))
     try:
         if timeline_requested and interval not in {"minute", "hour", "day"}:
             raise ValueError("Interval must be one of: minute, hour, day.")
@@ -130,6 +133,15 @@ def analyze_file(
         if any((groups_json, groups_csv, groups_html)):
             error_groups = build_error_groups(
                 _filtered_entries(path, level, contains, regex, since, until)
+            )
+        anomalies = None
+        if anomalies_requested:
+            anomalies = detect_anomalies(
+                _filtered_entries(path, level, contains, regex, since, until),
+                interval=interval,
+                baseline_buckets=baseline_buckets,
+                sensitivity=sensitivity,
+                minimum_count=minimum_anomaly_count,
             )
         timeline = None
         if timeline_requested:
