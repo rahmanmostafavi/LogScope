@@ -237,3 +237,48 @@ def test_analyze_cli_exports_anomaly_reports(tmp_path):
     assert any(item["type"] == "error_spike" for item in report["anomalies"])
     assert html_output.exists()
     assert "LogScope Anomaly Report" in html_output.read_text(encoding="utf-8")
+
+
+def test_analyze_cli_groups_anomalies_by_json_field(tmp_path):
+    log_file = tmp_path / "services.jsonl"
+    records = []
+    for hour in range(6):
+        for service, count in (("alpha", 1 if hour < 5 else 4), ("beta", 10)):
+            records.extend(
+                {
+                    "timestamp": f"2026-01-01T{hour:02d}:00:00",
+                    "level": "ERROR",
+                    "message": "database timeout",
+                    "service": service,
+                }
+                for _ in range(count)
+            )
+    log_file.write_text(
+        "".join(json.dumps(record) + "\n" for record in records),
+        encoding="utf-8",
+    )
+    output = tmp_path / "service-anomalies.json"
+    html_output = tmp_path / "service-anomalies.html"
+
+    result = runner.invoke(
+        app,
+        [
+            "analyze",
+            str(log_file),
+            "--anomalies-json",
+            str(output),
+            "--anomalies-html",
+            str(html_output),
+            "--anomaly-group-by",
+            "service",
+            "--interval",
+            "hour",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["anomaly_count"] >= 1
+    assert {item["group"] for item in report["anomalies"]} == {"alpha"}
+    assert all(item["group_by"] == "service" for item in report["anomalies"])
+    assert "<th>Group</th>" in html_output.read_text(encoding="utf-8")
