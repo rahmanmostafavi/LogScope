@@ -9,7 +9,8 @@ LogScope is a streaming log analysis and diagnostics tool for developers and ope
 - Filter by severity, text, and regular expression
 - Basic statistics: total entries, severity counts, and frequent messages
 - Time-bucket analysis by minute, hour, or day
-- Separate JSON export for summary and timeline data
+- Summary reports in JSON, CSV, and HTML
+- Timeline reports in JSON, CSV, and HTML
 - CLI output designed for terminal use
 - Extensible parser architecture
 
@@ -41,7 +42,7 @@ Supported severity names are TRACE, DEBUG, INFO, WARNING, WARN, ERROR, and CRITI
 
 Timeline output groups timestamped records into minute, hour, or day buckets. Each bucket includes the total number of events and a severity breakdown. Timestamps with timezone offsets are normalized to UTC; records with missing or invalid timestamps are excluded from the timeline but remain included in the overall summary.
 
-Timeline generation performs a second streaming pass over the source file when requested. It does not retain individual log records in memory.
+Timeline generation performs a second streaming pass over the source file when requested. It does not retain individual log records in memory. CSV exports use UTF-8 with a BOM for spreadsheet compatibility. HTML exports escape log messages and source values before rendering.
 
 ## Input formats
 
