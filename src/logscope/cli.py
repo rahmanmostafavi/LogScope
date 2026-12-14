@@ -18,9 +18,15 @@ console = Console()
 def analyze_file(
     path: Annotated[Path, typer.Argument(exists=True, readable=True, dir_okay=False)],
     level: Annotated[str | None, typer.Option("--level", help="Filter by severity.")] = None,
-    contains: Annotated[str | None, typer.Option("--contains", help="Case-insensitive text filter.")] = None,
-    regex: Annotated[str | None, typer.Option("--regex", help="Regular expression filter.")] = None,
-    json_output: Annotated[Path | None, typer.Option("--json", help="Write summary JSON to this path.")] = None,
+    contains: Annotated[
+        str | None, typer.Option("--contains", help="Case-insensitive text filter.")
+    ] = None,
+    regex: Annotated[
+        str | None, typer.Option("--regex", help="Regular expression filter.")
+    ] = None,
+    json_output: Annotated[
+        Path | None, typer.Option("--json", help="Write summary JSON to this path.")
+    ] = None,
 ) -> None:
     """Analyze a log file and optionally filter the records included in the summary."""
     try:
