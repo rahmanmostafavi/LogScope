@@ -1,0 +1,27 @@
+name: Windows Desktop Build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Set up Python
+        run: uv python install 3.12
+      - name: Install desktop dependencies
+        run: uv sync --extra desktop
+      - name: Build Windows desktop application
+        run: uv run pyinstaller --noconfirm --clean --windowed --name LogScope --paths src src/logscope/gui.py
+      - name: Upload Windows application
+        uses: actions/upload-artifact@v4
+        with:
+          name: LogScope-Windows-Desktop
+          path: dist/LogScope/
+          if-no-files-found: error
+          retention-days: 14
