@@ -162,3 +162,39 @@ def test_detect_anomalies_validates_configuration():
         assert "at least 3" in str(exc)
     else:
         raise AssertionError("Expected ValueError")
+
+
+def test_detect_anomalies_uses_independent_group_baselines():
+    from logscope.analytics import detect_anomalies
+
+    records = []
+    line_number = 1
+    for hour in range(6):
+        alpha_count = 1 if hour < 5 else 4
+        beta_count = 10
+        for service, count in (("alpha", alpha_count), ("beta", beta_count)):
+            records.extend(
+                LogEntry(
+                    line_number + index,
+                    f"2026-01-01T{hour:02d}:00:00",
+                    "ERROR",
+                    "database timeout",
+                    "app",
+                    {"service": service},
+                )
+                for index in range(count)
+            )
+            line_number += count
+
+    findings = detect_anomalies(
+        records,
+        interval="hour",
+        baseline_buckets=5,
+        group_by="service",
+    )
+
+    assert findings
+    assert {item["group"] for item in findings} == {"alpha"}
+    assert all(item["group_by"] == "service" for item in findings)
+    assert any(item["type"] == "error_spike" for item in findings)
+    assert all(item["timestamp"] == "2026-01-01T05" for item in findings)
