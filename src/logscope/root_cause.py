@@ -122,16 +122,18 @@ def analyze_root_causes(
         for candidate in candidates.values():
             precursor = candidate["_first_dt"] < incident_start
             strongest = (
-                "CRITICAL" if candidate["level_counts"]["CRITICAL"] else
-                "ERROR" if candidate["level_counts"]["ERROR"] else "WARNING"
+                "CRITICAL"
+                if candidate["level_counts"]["CRITICAL"]
+                else "ERROR"
+                if candidate["level_counts"]["ERROR"]
+                else "WARNING"
             )
             score = {"WARNING": 15, "ERROR": 25, "CRITICAL": 35}[strongest]
             score += min(20, max(0, candidate["count"] - 1) * 5)
             if precursor:
                 score += 25
             matched_context = sorted(
-                key for key, value in candidate["context"].items()
-                if value in incident_groups
+                key for key, value in candidate["context"].items() if value in incident_groups
             )
             if matched_context:
                 score += 10
@@ -141,8 +143,9 @@ def analyze_root_causes(
                 f"(line {candidate['first_line']}).",
                 f"{candidate['count']} matching warning/error event(s) in the incident window.",
                 f"Highest observed severity: {strongest}.",
-                "Occurred before the first anomaly signal." if precursor else
-                "First observed at or after the first anomaly signal.",
+                "Occurred before the first anomaly signal."
+                if precursor
+                else "First observed at or after the first anomaly signal.",
             ]
             if matched_context:
                 evidence.append(
@@ -150,19 +153,21 @@ def analyze_root_causes(
                     + ", ".join(f"{key}={candidate['context'][key]}" for key in matched_context)
                     + "."
                 )
-            ranked.append({
-                "fingerprint": candidate["fingerprint"],
-                "message": candidate["message"],
-                "first_timestamp": candidate["first_timestamp"],
-                "last_timestamp": candidate["last_timestamp"],
-                "first_line": candidate["first_line"],
-                "count": candidate["count"],
-                "level_counts": dict(sorted(candidate["level_counts"].items())),
-                "context": candidate["context"],
-                "temporal_position": "precursor" if precursor else "concurrent",
-                "evidence_score": score,
-                "evidence": evidence,
-            })
+            ranked.append(
+                {
+                    "fingerprint": candidate["fingerprint"],
+                    "message": candidate["message"],
+                    "first_timestamp": candidate["first_timestamp"],
+                    "last_timestamp": candidate["last_timestamp"],
+                    "first_line": candidate["first_line"],
+                    "count": candidate["count"],
+                    "level_counts": dict(sorted(candidate["level_counts"].items())),
+                    "context": candidate["context"],
+                    "temporal_position": "precursor" if precursor else "concurrent",
+                    "evidence_score": score,
+                    "evidence": evidence,
+                }
+            )
         ranked.sort(
             key=lambda item: (
                 item["temporal_position"] != "precursor",
@@ -173,8 +178,11 @@ def analyze_root_causes(
         )
         incident["root_cause_candidates"] = ranked[:limit]
         incident["root_cause_status"] = (
-            "candidate_found" if any(item["temporal_position"] == "precursor" for item in ranked)
-            else "no_preceding_evidence" if ranked else "insufficient_evidence"
+            "candidate_found"
+            if any(item["temporal_position"] == "precursor" for item in ranked)
+            else "no_preceding_evidence"
+            if ranked
+            else "insufficient_evidence"
         )
         incident["root_cause_note"] = (
             "Ranked log evidence is heuristic. Temporal precedence and repeated messages "
