@@ -6,7 +6,6 @@ from logscope.gui import AnalysisWorker, LogScopeWindow, TimelineChart
 def _app():
     return QApplication.instance() or QApplication([])
 
-
 def test_logscope_window_initializes_and_clears_filters():
     _app()
     window = LogScopeWindow()
@@ -32,7 +31,6 @@ def test_logscope_window_initializes_and_clears_filters():
     assert not window.export_groups_json_button.isEnabled()
     assert not window.export_groups_csv_button.isEnabled()
     assert not window.export_groups_html_button.isEnabled()
-
 
 def test_analysis_worker_returns_filtered_entries_and_analytics(tmp_path):
     _app()
@@ -75,7 +73,6 @@ def test_analysis_worker_returns_filtered_entries_and_analytics(tmp_path):
     assert len(groups) == 1
     assert groups[0]["count"] == 2
 
-
 def test_timeline_chart_accepts_buckets():
     _app()
     chart = TimelineChart()
@@ -87,8 +84,6 @@ def test_timeline_chart_accepts_buckets():
     chart.set_buckets(buckets)
 
     assert chart._buckets == buckets
-
-
 
 def test_error_group_export_buttons_enable_after_analysis_results():
     _app()
