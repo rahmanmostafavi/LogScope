@@ -102,7 +102,13 @@ def test_detect_anomalies_finds_error_and_message_spikes():
             for index in range(9)
         )
         records.append(
-            LogEntry(100 + hour, f"2026-01-01T{hour:02d}:30:00", "ERROR", "database timeout 123", "app")
+            LogEntry(
+                100 + hour,
+                f"2026-01-01T{hour:02d}:30:00",
+                "ERROR",
+                "database timeout 123",
+                "app",
+            )
         )
     for index in range(4):
         records.append(
