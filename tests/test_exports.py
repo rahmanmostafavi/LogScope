@@ -111,6 +111,11 @@ def test_anomaly_exports_write_json_and_escape_html(tmp_path):
             "observed": 5,
             "baseline_median": 1,
             "threshold": 4,
+            "baseline_mode": "rolling",
+            "baseline_samples": 5,
+            "score": 85,
+            "severity": "critical",
+            "explanation": "matching message occurrences rose above baseline",
             "message": "<script>alert('x')</script>",
         }
     ]
@@ -126,4 +131,8 @@ def test_anomaly_exports_write_json_and_escape_html(tmp_path):
     assert report["anomalies"][0]["observed"] == 5
     assert "&lt;script&gt;" in html_report
     assert "&lt;sample.log&gt;" in html_report
+    assert "<th>Score</th>" in html_report
+    assert "<th>Severity</th>" in html_report
+    assert "<th>Explanation</th>" in html_report
+    assert "matching message occurrences rose above baseline" in html_report
     assert "<script>" not in html_report
