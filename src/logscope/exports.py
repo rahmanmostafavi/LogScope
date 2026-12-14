@@ -85,3 +85,64 @@ def export_timeline_html(
         f"<table><tr><th>Timestamp</th><th>Total</th>{headers}</tr>{rows}</table>"
     )
     Path(path).write_text(_document("LogScope Timeline", body), encoding="utf-8")
+
+
+
+def export_error_groups_csv(
+    groups: list[dict[str, Any]], path: str | Path
+) -> None:
+    with Path(path).open("w", encoding="utf-8-sig", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(
+            [
+                "fingerprint",
+                "count",
+                "severity_breakdown",
+                "first_timestamp",
+                "last_timestamp",
+                "message",
+            ]
+        )
+        for group in groups:
+            severity = ", ".join(
+                f"{level}: {count}"
+                for level, count in sorted(group["level_counts"].items())
+            )
+            writer.writerow(
+                [
+                    group["fingerprint"],
+                    group["count"],
+                    severity,
+                    group["first_timestamp"] or "",
+                    group["last_timestamp"] or "",
+                    group["message"],
+                ]
+            )
+
+
+def export_error_groups_html(
+    groups: list[dict[str, Any]], path: str | Path, *, source: str = ""
+) -> None:
+    rows = ""
+    for group in groups:
+        severity = ", ".join(
+            f"{html.escape(level)}: {count}"
+            for level, count in sorted(group["level_counts"].items())
+        )
+        rows += (
+            "<tr>"
+            f"<td>{html.escape(group['fingerprint'])}</td>"
+            f"<td>{group['count']}</td>"
+            f"<td>{severity}</td>"
+            f"<td>{html.escape(group['first_timestamp'] or '')}</td>"
+            f"<td>{html.escape(group['last_timestamp'] or '')}</td>"
+            f"<td><code>{html.escape(group['message'])}</code></td>"
+            "</tr>"
+        )
+    body = (
+        f"<p>Source: <code>{html.escape(source)}</code></p>"
+        "<table><tr><th>Fingerprint</th><th>Occurrences</th>"
+        "<th>Severity</th><th>First seen</th><th>Last seen</th><th>Message</th></tr>"
+        f"{rows}</table>"
+    )
+    Path(path).write_text(_document("LogScope Recurring Errors", body), encoding="utf-8")
