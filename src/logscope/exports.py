@@ -25,18 +25,20 @@ def export_timeline_csv(buckets: list[dict[str, Any]], path: str | Path) -> None
         writer = csv.writer(stream)
         writer.writerow(["timestamp", "total", *levels])
         for bucket in buckets:
-            writer.writerow([
-                bucket["timestamp"],
-                bucket["total"],
-                *(bucket["level_counts"].get(level, 0) for level in levels),
-            ])
+            writer.writerow(
+                [
+                    bucket["timestamp"],
+                    bucket["total"],
+                    *(bucket["level_counts"].get(level, 0) for level in levels),
+                ]
+            )
 
 
 def _document(title: str, body: str) -> str:
     safe_title = html.escape(title)
     return (
-        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
-        f"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        f'<meta name="viewport" content="width=device-width, initial-scale=1">'
         f"<title>{safe_title}</title>"
         "<style>body{font-family:Segoe UI,Arial,sans-serif;margin:2rem;color:#222}"
         "table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{border:1px solid #ddd;"
