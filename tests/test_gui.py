@@ -29,11 +29,11 @@ def test_logscope_window_initializes_and_clears_filters():
 def test_analysis_worker_returns_filtered_entries(tmp_path):
     _app()
     source = tmp_path / "events.log"
-    source.write_text(
-        "2026-12-14T10:00:00 ERROR database timeout\n"
-        "2026-12-14T10:05:00 INFO service started\n",
-        encoding="utf-8",
-    )
+    log_lines = [
+        "2026-12-14T10:00:00 ERROR database timeout",
+        "2026-12-14T10:05:00 INFO service started",
+    ]
+    source.write_text("\n".join(log_lines) + "\n", encoding="utf-8")
     worker = AnalysisWorker(
         source,
         ["ERROR"],
