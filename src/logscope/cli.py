@@ -7,7 +7,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from logscope.analytics import build_timeline
+from logscope.analytics import build_error_groups, build_timeline
 from logscope.engine import analyze, filter_entries
 from logscope.exports import (
     export_summary_csv,
