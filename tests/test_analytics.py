@@ -198,3 +198,49 @@ def test_detect_anomalies_uses_independent_group_baselines():
     assert all(item["group_by"] == "service" for item in findings)
     assert any(item["type"] == "error_spike" for item in findings)
     assert all(item["timestamp"] == "2026-01-01T05" for item in findings)
+
+
+
+def test_detect_anomalies_uses_matching_daily_seasonal_slots():
+    from logscope.analytics import detect_anomalies
+
+    records = []
+    line_number = 1
+    for day in range(4):
+        for hour in range(24):
+            count = 20 if day == 3 and hour == 10 else 8 if hour == 10 else 1
+            records.extend(
+                LogEntry(
+                    line_number + index,
+                    f"2026-01-{day + 1:02d}T{hour:02d}:00:00",
+                    "ERROR" if hour == 10 else "INFO",
+                    "database timeout" if hour == 10 else "routine event",
+                    "app",
+                )
+                for index in range(count)
+            )
+            line_number += count
+
+    findings = detect_anomalies(
+        records,
+        interval="hour",
+        seasonal=True,
+        seasonal_cycles=3,
+    )
+
+    assert findings
+    assert {item["timestamp"] for item in findings} == {"2026-01-04T10"}
+    assert all(item["baseline_mode"] == "seasonal" for item in findings)
+    assert all(item["baseline_samples"] == 3 for item in findings)
+    assert any(item["type"] == "error_spike" for item in findings)
+
+
+def test_detect_anomalies_rejects_too_few_seasonal_cycles():
+    from logscope.analytics import detect_anomalies
+
+    try:
+        detect_anomalies([], seasonal=True, seasonal_cycles=2)
+    except ValueError as exc:
+        assert "at least 3 cycles" in str(exc)
+    else:
+        raise AssertionError("Expected ValueError")
