@@ -404,7 +404,9 @@ class LogScopeWindow(QMainWindow):
         self._worker.finished.connect(lambda: self.run_button.setEnabled(True))
         self._worker.start()
 
-    def _show_results(self, summary, entries, total: int, timeline, groups, anomalies, incidents) -> None:
+    def _show_results(
+        self, summary, entries, total: int, timeline, groups, anomalies, incidents
+    ) -> None:
         self._summary = summary
         self._timeline = timeline
         self._groups = groups
