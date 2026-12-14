@@ -19,11 +19,11 @@ _INTERVAL_DELTAS = {
     "day": timedelta(days=1),
 }
 _UUID_PATTERN = re.compile(
-    r"\\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\b",
+    r"\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b",
     re.IGNORECASE,
 )
-_HEX_PATTERN = re.compile(r"\\b0x[0-9a-f]+\\b", re.IGNORECASE)
-_NUMBER_PATTERN = re.compile(r"\\b\\d+\\b")
+_HEX_PATTERN = re.compile(r"\b0x[0-9a-f]+\b", re.IGNORECASE)
+_NUMBER_PATTERN = re.compile(r"\b\d+\b")
 
 
 def _normalize_error_message(message: str) -> str:
