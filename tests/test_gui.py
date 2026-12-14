@@ -23,12 +23,13 @@ def test_logscope_window_initializes_and_clears_filters():
     assert window.regex_input.text() == ""
     assert window.since_input.text() == ""
     assert window.until_input.text() == ""
-    assert window.tabs.count() == 4
+    assert window.tabs.count() == 5
     assert window.log_table.columnCount() == 4
     assert window.timeline_table.columnCount() == 3
     assert window.timeline_chart._buckets == []
     assert window.groups_table.columnCount() == 6
     assert window.anomalies_table.columnCount() == 12
+    assert window.incidents_table.columnCount() == 8
     assert not window.seasonal_input.isChecked()
     assert window.seasonal_cycles_input.value() == 3
     assert not window.export_summary_csv_button.isEnabled()
@@ -58,8 +59,8 @@ def test_analysis_worker_returns_filtered_entries_and_analytics(tmp_path):
     results = []
     errors = []
     worker.completed.connect(
-        lambda summary, entries, total, timeline, groups, anomalies: results.append(
-            (summary, entries, total, timeline, groups, anomalies)
+        lambda summary, entries, total, timeline, groups, anomalies, incidents: results.append(
+            (summary, entries, total, timeline, groups, anomalies, incidents)
         )
     )
     worker.failed.connect(errors.append)
@@ -68,7 +69,7 @@ def test_analysis_worker_returns_filtered_entries_and_analytics(tmp_path):
 
     assert not errors
     assert len(results) == 1
-    summary, entries, total, timeline, groups, anomalies = results[0]
+    summary, entries, total, timeline, groups, anomalies, incidents = results[0]
     assert summary.total_entries == 2
     assert total == 2
     assert len(entries) == 2
@@ -78,6 +79,7 @@ def test_analysis_worker_returns_filtered_entries_and_analytics(tmp_path):
     assert len(groups) == 1
     assert groups[0]["count"] == 2
     assert anomalies == []
+    assert incidents == []
 
 
 def test_timeline_chart_accepts_buckets():
@@ -116,6 +118,7 @@ def test_error_group_export_buttons_enable_after_analysis_results():
             }
         ],
         [],
+        [],
     )
 
     assert window.export_groups_json_button.isEnabled()
@@ -123,3 +126,5 @@ def test_error_group_export_buttons_enable_after_analysis_results():
     assert window.export_groups_html_button.isEnabled()
     assert window.export_anomalies_json_button.isEnabled()
     assert window.export_anomalies_html_button.isEnabled()
+    assert window.export_incidents_json_button.isEnabled()
+    assert window.export_incidents_html_button.isEnabled()
