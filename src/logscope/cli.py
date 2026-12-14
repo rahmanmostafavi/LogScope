@@ -55,6 +55,9 @@ def analyze_file(
     interval: Annotated[
         str, typer.Option("--interval", help="Timeline bucket: minute, hour, or day.")
     ] = "hour",
+    groups_json: Annotated[
+        Path | None, typer.Option("--groups-json", help="Write recurring error groups as JSON.")
+    ] = None,
 ) -> None:
     """Analyze a log file and optionally export summary and timeline reports."""
     timeline_requested = any((timeline_output, timeline_csv, timeline_html))
@@ -66,6 +69,11 @@ def analyze_file(
             path,
             filter_entries(iter_entries(path), level=level, contains=contains, regex=regex),
         )
+        error_groups = None
+        if groups_json:
+            error_groups = build_error_groups(
+                filter_entries(iter_entries(path), level=level, contains=contains, regex=regex)
+            )
         timeline = None
         if timeline_requested:
             timeline = build_timeline(
@@ -106,6 +114,32 @@ def analyze_file(
     if html_output:
         export_summary_html(summary, html_output)
         console.print(f"[green]HTML report written:[/green] {html_output}")
+
+    if groups_json and error_groups is not None:
+        groups_json.write_text(
+            json.dumps(
+                {"source": str(path), "groups": error_groups},
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        console.print(f"[green]Error groups JSON written:[/green] {groups_json}")
+        if error_groups:
+            groups_table = Table(title="Recurring errors")
+            groups_table.add_column("Count", justify="right")
+            groups_table.add_column("Levels")
+            groups_table.add_column("Message")
+            for group in error_groups:
+                groups_table.add_row(
+                    str(group["count"]),
+                    ", ".join(
+                        f"{name}: {count}"
+                        for name, count in group["level_counts"].items()
+                    ),
+                    group["message"][:180],
+                )
+            console.print(groups_table)
 
     if timeline is not None:
         if timeline_output:
