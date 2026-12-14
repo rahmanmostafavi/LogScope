@@ -246,3 +246,70 @@ def export_incidents_html(
         f"{''.join(rows)}</table>"
     )
     Path(path).write_text(_document("LogScope Incident Report", body), encoding="utf-8")
+
+
+def export_root_cause_json(
+    incidents: list[dict[str, Any]], path: str | Path, *, source: str = "", interval: str = "hour"
+) -> None:
+    import json
+
+    payload = {
+        "source": source,
+        "interval": interval,
+        "analysis": "heuristic evidence ranking; not causal proof",
+        "incident_count": len(incidents),
+        "incidents": incidents,
+    }
+    Path(path).write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+
+def export_root_cause_html(
+    incidents: list[dict[str, Any]], path: str | Path, *, source: str = "", interval: str = "hour"
+) -> None:
+    sections = []
+    for incident in incidents:
+        rows = []
+        for candidate in incident.get("root_cause_candidates", []):
+            evidence = "<ul>" + "".join(
+                f"<li>{html.escape(item)}</li>" for item in candidate.get("evidence", [])
+            ) + "</ul>"
+            context = ", ".join(
+                f"{html.escape(key)}={html.escape(value)}"
+                for key, value in candidate.get("context", {}).items()
+            )
+            levels = ", ".join(
+                f"{html.escape(level)}: {count}"
+                for level, count in candidate.get("level_counts", {}).items()
+            )
+            rows.append(
+                "<tr>"
+                f"<td>{html.escape(candidate['temporal_position'])}</td>"
+                f"<td>{candidate['evidence_score']}/100</td>"
+                f"<td>{html.escape(candidate['first_timestamp'])}</td>"
+                f"<td>{candidate['count']}</td>"
+                f"<td>{html.escape(levels)}</td>"
+                f"<td>{html.escape(candidate['message'])}<br>{context}</td>"
+                f"<td>{evidence}</td>"
+                "</tr>"
+            )
+        sections.append(
+            f"<h2>{html.escape(incident['incident_id'])}</h2>"
+            f"<p>Status: {html.escape(incident.get('root_cause_status', 'unknown'))}; "
+            f"window: {html.escape(incident['start_timestamp'])} – "
+            f"{html.escape(incident['end_timestamp'])}</p>"
+            "<table><tr><th>Position</th><th>Evidence score</th><th>First seen</th>"
+            "<th>Count</th><th>Levels</th><th>Message / context</th><th>Evidence</th></tr>"
+            f"{''.join(rows)}</table>"
+            f"<p>{html.escape(incident.get('root_cause_note', 'No interpretation available.'))}</p>"
+        )
+    body = (
+        f"<p>Source: <code>{html.escape(source)}</code></p>"
+        f"<p>Interval: {html.escape(interval)}; incidents: {len(incidents)}</p>"
+        "<p>Evidence scores are heuristic triage aids, not causal probabilities. "
+        "Temporal precedence does not prove causation.</p>"
+        + "".join(sections)
+    )
+    Path(path).write_text(_document("LogScope Root Cause Evidence", body), encoding="utf-8")
