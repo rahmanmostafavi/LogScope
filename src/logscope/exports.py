@@ -87,10 +87,7 @@ def export_timeline_html(
     Path(path).write_text(_document("LogScope Timeline", body), encoding="utf-8")
 
 
-
-def export_error_groups_csv(
-    groups: list[dict[str, Any]], path: str | Path
-) -> None:
+def export_error_groups_csv(groups: list[dict[str, Any]], path: str | Path) -> None:
     with Path(path).open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.writer(stream)
         writer.writerow(
@@ -105,8 +102,7 @@ def export_error_groups_csv(
         )
         for group in groups:
             severity = ", ".join(
-                f"{level}: {count}"
-                for level, count in sorted(group["level_counts"].items())
+                f"{level}: {count}" for level, count in sorted(group["level_counts"].items())
             )
             writer.writerow(
                 [
