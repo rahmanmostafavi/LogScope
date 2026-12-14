@@ -1,6 +1,8 @@
 import csv
 
 from logscope.exports import (
+    export_error_groups_csv,
+    export_error_groups_html,
     export_summary_csv,
     export_summary_html,
     export_timeline_csv,
@@ -57,3 +59,41 @@ def test_html_exports_escape_untrusted_content(tmp_path):
     assert "&lt;script&gt;" in summary_html
     assert "&lt;bad&gt;" in timeline_html
     assert "&lt;source&gt;" in timeline_html
+
+
+
+def test_error_group_exports_include_details_and_escape_html(tmp_path):
+    groups = [
+        {
+            "fingerprint": "abc123",
+            "count": 2,
+            "level_counts": {"ERROR": 1, "CRITICAL": 1},
+            "first_timestamp": "2026-01-01T10:00:00",
+            "last_timestamp": "2026-01-01T11:00:00",
+            "message": "<script>alert('x')</script>",
+        }
+    ]
+    csv_path = tmp_path / "groups.csv"
+    html_path = tmp_path / "groups.html"
+
+    export_error_groups_csv(groups, csv_path)
+    export_error_groups_html(groups, html_path, source="<application.log>")
+
+    with csv_path.open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.reader(stream))
+    assert rows[0] == [
+        "fingerprint",
+        "count",
+        "severity_breakdown",
+        "first_timestamp",
+        "last_timestamp",
+        "message",
+    ]
+    assert rows[1][0:2] == ["abc123", "2"]
+    assert "CRITICAL: 1" in rows[1][2]
+    assert rows[1][-1] == "<script>alert('x')</script>"
+
+    report = html_path.read_text(encoding="utf-8")
+    assert "&lt;script&gt;" in report
+    assert "&lt;application.log&gt;" in report
+    assert "<script>" not in report
