@@ -58,11 +58,17 @@ def analyze_file(
         str | None, typer.Option("--regex", help="Case-insensitive regular expression filter.")
     ] = None,
     since: Annotated[
-        str | None, typer.Option("--since", help="Include entries at or after this ISO 8601 timestamp.")
+        str | None,
+        typer.Option(
+            "--since", help="Include entries at or after this ISO 8601 timestamp."
+        )
     ] = None,
     until: Annotated[
         str | None,
-        typer.Option("--until", help="Include entries through this ISO 8601 timestamp or date (inclusive)."),
+        typer.Option(
+            "--until",
+            help="Include entries through this ISO 8601 timestamp or date (inclusive).",
+        ),
     ] = None,
     json_output: Annotated[
         Path | None, typer.Option("--json", help="Write summary JSON to this path.")
