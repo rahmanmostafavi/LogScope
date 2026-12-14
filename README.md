@@ -1,0 +1,59 @@
+# LogScope
+
+LogScope is a streaming log analysis and diagnostics tool for developers and operations teams. It is designed to inspect large log files without loading the entire file into memory.
+
+## Features
+
+- Stream processing for large files
+- TXT, LOG, JSON, and JSONL input
+- Filter by severity, text, and regular expression
+- Basic statistics: total entries, severity counts, and frequent messages
+- CLI output designed for terminal use
+- Extensible parser architecture
+
+## Requirements
+
+- Python 3.12+
+- [uv](https://docs.astral.sh/uv/)
+
+## Install
+
+```powershell
+uv sync --extra dev
+```
+
+## Usage
+
+```powershell
+uv run logscope analyze path\to\application.log
+uv run logscope analyze path\to\application.jsonl --level ERROR
+uv run logscope analyze path\to\application.log --contains "connection refused"
+uv run logscope analyze path\to\application.log --regex "timeout|unavailable"
+uv run logscope analyze path\to\application.log --json report.json
+```
+
+Supported severity names are TRACE, DEBUG, INFO, WARNING, WARN, ERROR, and CRITICAL. Unrecognized text-log lines are retained as entries with an UNKNOWN level rather than discarded.
+
+## Input formats
+
+- **TXT / LOG:** one event per line. A timestamp and severity are detected when present.
+- **JSON:** a JSON array or a single JSON object.
+- **JSONL:** one JSON object per line.
+
+For structured records, LogScope looks for common fields such as `timestamp`, `time`, `level`, `severity`, `message`, and `msg`. Unrecognized fields are preserved in the entry's `fields` mapping.
+
+## Development
+
+```powershell
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
+
+## Current scope
+
+This initial release focuses on reliable streaming ingestion, filtering, and summary reporting. Timeline charts, grouped exception fingerprints, desktop UI, and Windows packaging are planned for subsequent milestones.
+
+## License
+
+MIT
