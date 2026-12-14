@@ -167,9 +167,9 @@ def detect_anomalies(
 
     _, timestamp_format = _INTERVAL_FORMATS[interval]
     delta = _INTERVAL_DELTAS[interval]
-    entries_snapshot = list(entries)
+    message_samples: dict[str, str] = {}
     buckets: dict[datetime, dict[str, Any]] = {}
-    for entry in entries_snapshot:
+    for entry in entries:
         if not entry.timestamp:
             continue
         timestamp = _parse_utc_timestamp(entry.timestamp)
@@ -181,7 +181,9 @@ def detect_anomalies(
         if entry.level in {"ERROR", "CRITICAL"}:
             bucket["errors"] += 1
         if entry.message.strip():
-            bucket["messages"][_fingerprint(entry.message)] += 1
+            fingerprint = _fingerprint(entry.message)
+            bucket["messages"][fingerprint] += 1
+            message_samples.setdefault(fingerprint, entry.message)
 
     if not buckets:
         return []
@@ -244,14 +246,7 @@ def detect_anomalies(
             )
             observed = current_bucket["messages"].get(fingerprint, 0)
             if observed >= threshold:
-                sample = next(
-                    (
-                        entry.message
-                        for entry in entries_snapshot
-                        if _fingerprint(entry.message) == fingerprint
-                    ),
-                    fingerprint,
-                )
+                sample = message_samples.get(fingerprint, fingerprint)
                 anomalies.append(
                     {
                         "timestamp": label,
