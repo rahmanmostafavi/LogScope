@@ -506,7 +506,6 @@ class LogScopeWindow(QMainWindow):
         except OSError as exc:
             self._show_error(str(exc))
 
-
     def _export_anomalies(self, file_type: str) -> None:
         if not self._anomalies:
             QMessageBox.information(self, "LogScope", "No anomaly findings are available.")
