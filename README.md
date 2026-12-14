@@ -19,6 +19,8 @@ LogScope is a streaming log analysis and diagnostics tool for developers and ope
 - Anomaly findings in the desktop interface and JSON/HTML reports
 - Temporal correlation of nearby anomaly signals into prioritized incident groups
 - Incident summaries in the desktop interface and JSON/HTML reports
+- Evidence-ranked root-cause candidates using preceding and concurrent warning/error events
+- Root-cause evidence reports in the desktop interface and JSON/HTML
 - CLI output designed for terminal use
 - PySide6 desktop interface with background analysis worker
 - Extensible parser architecture
@@ -64,6 +66,7 @@ uv run logscope analyze path\to\application.log --json report.json
 uv run logscope analyze path\to\application.log --timeline-json timeline.json --interval hour
 uv run logscope analyze path\to\application.jsonl --groups-json recurring-errors.json
 uv run logscope analyze path\to\application.jsonl --anomalies-json anomalies.json --interval hour --anomaly-seasonal --anomaly-seasonal-cycles 7
+uv run logscope analyze path\\to\\application.jsonl --root-cause-json root-cause.json --root-cause-html root-cause.html --interval hour --root-cause-lookback 2
 ```
 
 Supported severity names are TRACE, DEBUG, INFO, WARNING, WARN, ERROR, and CRITICAL. Unrecognized text-log lines are retained as entries with an UNKNOWN level rather than discarded.
@@ -96,6 +99,12 @@ Anomaly detection is heuristic, not a diagnosis of root cause. It requires suffi
 ## Incident correlation
 
 Use `--incidents-json` and/or `--incidents-html` to group anomaly findings that occur in the same or nearby time buckets. The default `--incident-window 1` allows signals within one interval of the incident's first signal; set it to `0` to group only signals in the same bucket. Incident reports include a stable report-local ID, time range, signal count, anomaly types, optional structured groups, and a prioritization score. The incident score starts from the strongest signal and adds a small corroboration increment for additional signals, capped at 100. This is a triage heuristic, not a probability. Correlation is temporal only: it does not prove causation or identify a root cause. The desktop interface includes an Incidents tab and JSON/HTML export.
+
+## Root-cause evidence analysis
+
+Use `--root-cause-json` and/or `--root-cause-html` to rank warning, error, and critical log evidence around each detected incident. The default `--root-cause-lookback 2` inspects two complete time buckets before the incident start and includes the incident's full final bucket. Candidate evidence is grouped by normalized message fingerprint and structured context (service, host, logger, component, and module). Ranking considers severity, repetition, temporal precedence, and a structured-value match when incident grouping provides one. The report includes the first/last occurrence, source line, counts, context, evidence score, and the reasons for the ranking.
+
+A candidate observed before the first anomaly signal is labeled **precursor**; one first observed during the incident is labeled **concurrent**. A concurrent error may be a symptom rather than a cause. If no preceding evidence is found, the report explicitly says so; if no usable warning/error records exist, it reports insufficient evidence. Evidence scores are heuristic triage aids, not causal probabilities. Temporal precedence, repeated messages, and matching fields do not prove causation. Validate candidates against distributed traces, deployment history, service metrics, dependency health, and operational context. The desktop interface includes a Root cause tab and JSON/HTML export.
 
 ## Input formats
 
