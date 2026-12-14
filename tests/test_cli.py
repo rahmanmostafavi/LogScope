@@ -61,8 +61,8 @@ def test_analyze_cli_writes_all_report_formats(tmp_path):
 
     timeline = json.loads(timeline_json.read_text(encoding="utf-8"))
     assert timeline["interval"] == "hour"
-    assert len(timeline["buckets"]) == 1
-    assert timeline["buckets"][0]["total"] == 2
+    assert len(timeline["buckets"]) == 2
+    assert [bucket["total"] for bucket in timeline["buckets"]] == [1, 1]
 
 
 def test_analyze_cli_filters_by_level(tmp_path):
