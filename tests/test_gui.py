@@ -23,13 +23,14 @@ def test_logscope_window_initializes_and_clears_filters():
     assert window.regex_input.text() == ""
     assert window.since_input.text() == ""
     assert window.until_input.text() == ""
-    assert window.tabs.count() == 5
+    assert window.tabs.count() == 6
     assert window.log_table.columnCount() == 4
     assert window.timeline_table.columnCount() == 3
     assert window.timeline_chart._buckets == []
     assert window.groups_table.columnCount() == 6
     assert window.anomalies_table.columnCount() == 12
     assert window.incidents_table.columnCount() == 8
+    assert window.root_cause_table.columnCount() == 9
     assert not window.seasonal_input.isChecked()
     assert window.seasonal_cycles_input.value() == 3
     assert not window.export_summary_csv_button.isEnabled()
