@@ -1,4 +1,4 @@
-from logscope.analytics import build_timeline
+from logscope.analytics import build_error_groups, build_timeline
 from logscope.models import LogEntry
 
 
@@ -49,5 +49,44 @@ def test_invalid_interval_is_rejected():
         build_timeline(entries(), interval="week")
     except ValueError as exc:
         assert "Unsupported interval" in str(exc)
+    else:
+        raise AssertionError("Expected ValueError")
+
+
+def test_build_error_groups_normalizes_volatile_values():
+    records = [
+        LogEntry(1, "2026-12-14T10:00:00", "ERROR", "Request 123 failed for user 456", "app"),
+        LogEntry(2, "2026-12-14T10:05:00", "CRITICAL", "Request 987 failed for user 654", "app"),
+        LogEntry(3, "2026-12-14T10:10:00", "INFO", "Request 111 succeeded", "app"),
+    ]
+
+    result = build_error_groups(records)
+
+    assert len(result) == 1
+    assert result[0]["count"] == 2
+    assert result[0]["level_counts"] == {"CRITICAL": 1, "ERROR": 1}
+    assert result[0]["first_timestamp"] == "2026-12-14T10:00:00"
+    assert result[0]["last_timestamp"] == "2026-12-14T10:05:00"
+
+
+def test_build_error_groups_respects_limit_and_orders_by_frequency():
+    records = [
+        LogEntry(1, None, "ERROR", "alpha 1", "app"),
+        LogEntry(2, None, "ERROR", "beta 1", "app"),
+        LogEntry(3, None, "ERROR", "beta 2", "app"),
+    ]
+
+    result = build_error_groups(records, limit=1)
+
+    assert len(result) == 1
+    assert result[0]["message"] == "beta 1"
+    assert result[0]["count"] == 2
+
+
+def test_build_error_groups_rejects_invalid_limit():
+    try:
+        build_error_groups([], limit=0)
+    except ValueError as exc:
+        assert "at least 1" in str(exc)
     else:
         raise AssertionError("Expected ValueError")
