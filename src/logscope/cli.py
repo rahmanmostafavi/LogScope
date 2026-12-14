@@ -112,13 +112,18 @@ def analyze_file(
         Path | None, typer.Option("--anomalies-html", help="Write anomaly findings as HTML.")
     ] = None,
     incidents_json: Annotated[
-        Path | None, typer.Option("--incidents-json", help="Write correlated incident groups as JSON.")
+        Path | None,
+        typer.Option("--incidents-json", help="Write correlated incident groups as JSON."),
     ] = None,
     incidents_html: Annotated[
-        Path | None, typer.Option("--incidents-html", help="Write correlated incident groups as HTML.")
+        Path | None,
+        typer.Option("--incidents-html", help="Write correlated incident groups as HTML."),
     ] = None,
     incident_window: Annotated[
-        int, typer.Option("--incident-window", min=0, help="Maximum bucket distance from incident start.")
+        int,
+        typer.Option(
+            "--incident-window", min=0, help="Maximum bucket distance from incident start."
+        ),
     ] = 1,
     baseline_buckets: Annotated[
         int,
