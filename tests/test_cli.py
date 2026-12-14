@@ -1,0 +1,95 @@
+import json
+
+from typer.testing import CliRunner
+
+from logscope.cli import app
+
+runner = CliRunner()
+
+
+def test_analyze_cli_writes_all_report_formats(tmp_path):
+    log_file = tmp_path / "application.log"
+    log_file.write_text(
+        "2026-01-01T10:00:00 ERROR database unavailable\n"
+        "2026-01-01T10:15:00 INFO service started\n"
+        "2026-01-01T11:00:00 ERROR database unavailable\n",
+        encoding="utf-8",
+    )
+    summary_json = tmp_path / "summary.json"
+    summary_csv = tmp_path / "summary.csv"
+    summary_html = tmp_path / "summary.html"
+    timeline_json = tmp_path / "timeline.json"
+    timeline_csv = tmp_path / "timeline.csv"
+    timeline_html = tmp_path / "timeline.html"
+
+    result = runner.invoke(
+        app,
+        [
+            "analyze",
+            str(log_file),
+            "--contains",
+            "database",
+            "--json",
+            str(summary_json),
+            "--csv",
+            str(summary_csv),
+            "--html",
+            str(summary_html),
+            "--timeline-json",
+            str(timeline_json),
+            "--timeline-csv",
+            str(timeline_csv),
+            "--timeline-html",
+            str(timeline_html),
+            "--interval",
+            "hour",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "Entries: 2" in result.output
+    assert summary_json.exists()
+    assert summary_csv.exists()
+    assert summary_html.exists()
+    assert timeline_json.exists()
+    assert timeline_csv.exists()
+    assert timeline_html.exists()
+
+    summary = json.loads(summary_json.read_text(encoding="utf-8"))
+    assert summary["total_entries"] == 2
+    assert summary["level_counts"] == {"ERROR": 2}
+
+    timeline = json.loads(timeline_json.read_text(encoding="utf-8"))
+    assert timeline["interval"] == "hour"
+    assert len(timeline["buckets"]) == 1
+    assert timeline["buckets"][0]["total"] == 2
+
+
+def test_analyze_cli_filters_by_level(tmp_path):
+    log_file = tmp_path / "application.log"
+    log_file.write_text(
+        "2026-01-01T10:00:00 ERROR database unavailable\n"
+        "2026-01-01T10:15:00 INFO service started\n",
+        encoding="utf-8",
+    )
+    output = tmp_path / "filtered.json"
+
+    result = runner.invoke(
+        app,
+        ["analyze", str(log_file), "--level", "INFO", "--json", str(output)],
+    )
+
+    assert result.exit_code == 0, result.output
+    summary = json.loads(output.read_text(encoding="utf-8"))
+    assert summary["total_entries"] == 1
+    assert summary["level_counts"] == {"INFO": 1}
+
+
+def test_analyze_cli_reports_invalid_regex(tmp_path):
+    log_file = tmp_path / "application.log"
+    log_file.write_text("ERROR database unavailable\n", encoding="utf-8")
+
+    result = runner.invoke(app, ["analyze", str(log_file), "--regex", "["])
+
+    assert result.exit_code == 2
+    assert "Analysis failed:" in result.output
