@@ -42,13 +42,13 @@ def test_combined_filters_apply_all_conditions():
             records,
             levels=["ERROR", "CRITICAL"],
             contains="DATABASE",
-            regex="time(out|unavailable)",
+            regex="timeout|unavailable",
             since="2026-12-14T10:00:00Z",
             until="2026-12-14",
         )
     )
 
-    assert [entry.line_number for entry in result] == [2]
+    assert [entry.line_number for entry in result] == [2, 3]
 
 
 def test_filter_accepts_multiple_levels_and_case_insensitive_regex():
