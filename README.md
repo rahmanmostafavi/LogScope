@@ -13,6 +13,7 @@ LogScope is a streaming log analysis and diagnostics tool for developers and ope
 - Timeline reports in JSON, CSV, and HTML
 - Recurring ERROR/CRITICAL grouping using stable message fingerprints
 - CLI output designed for terminal use
+- PySide6 desktop interface with background analysis worker
 - Extensible parser architecture
 
 ## Requirements
@@ -77,6 +78,17 @@ Use `--groups-json` to group ERROR and CRITICAL entries by normalized message fi
 
 For structured records, LogScope looks for common fields such as `timestamp`, `time`, `level`, `severity`, `message`, and `msg`. Unrecognized fields are preserved in the entry's `fields` mapping.
 
+## Desktop application
+
+Install the desktop dependencies and launch the graphical interface:
+
+```powershell
+uv sync --extra desktop
+uv run logscope-gui
+```
+
+The desktop interface supports file selection, combined severity/text/regex/time filters, and tabular results. Analysis runs in a worker thread to keep the interface responsive. To keep very large result sets manageable, the table displays at most 5,000 matching entries while the summary reports the full match count.
+
 ## Development
 
 ```powershell
@@ -87,7 +99,7 @@ uv run ruff format --check .
 
 ## Current scope
 
-Error grouping performs a streaming pass and retains one aggregate per distinct normalized error message. Fingerprints normalize UUIDs, hexadecimal values, and integer tokens; this can combine messages whose changing numeric values are incidental, so review the sample message before treating groups as identical. Only ERROR and CRITICAL entries are included. Desktop UI and Windows packaging remain planned milestones.
+Error grouping performs a streaming pass and retains one aggregate per distinct normalized error message. Fingerprints normalize UUIDs, hexadecimal values, and integer tokens; this can combine messages whose changing numeric values are incidental, so review the sample message before treating groups as identical. Only ERROR and CRITICAL entries are included. The desktop interface is an initial release; advanced visual analytics and additional export controls remain future work.
 
 ## License
 
