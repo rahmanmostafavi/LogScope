@@ -142,3 +142,44 @@ def export_error_groups_html(
         f"{rows}</table>"
     )
     Path(path).write_text(_document("LogScope Recurring Errors", body), encoding="utf-8")
+
+
+def export_anomalies_json(
+    anomalies: list[dict[str, Any]], path: str | Path, *, source: str = "", interval: str = "hour"
+) -> None:
+    import json
+
+    payload = {
+        "source": source,
+        "interval": interval,
+        "anomaly_count": len(anomalies),
+        "anomalies": anomalies,
+    }
+    Path(path).write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+
+def export_anomalies_html(
+    anomalies: list[dict[str, Any]], path: str | Path, *, source: str = "", interval: str = "hour"
+) -> None:
+    rows = "".join(
+        "<tr>"
+        f"<td>{html.escape(str(item['timestamp']))}</td>"
+        f"<td>{html.escape(str(item['type']))}</td>"
+        f"<td>{html.escape(str(item['metric']))}</td>"
+        f"<td>{item['observed']}</td>"
+        f"<td>{item['baseline_median']}</td>"
+        f"<td>{item['threshold']}</td>"
+        f"<td><code>{html.escape(item['message'] or '')}</code></td>"
+        "</tr>"
+        for item in anomalies
+    )
+    body = (
+        f"<p>Source: <code>{html.escape(source)}</code></p>"
+        f"<p>Interval: {html.escape(interval)}; anomalies: {len(anomalies)}</p>"
+        "<table><tr><th>Time</th><th>Type</th><th>Metric</th><th>Observed</th>"
+        f"<th>Baseline median</th><th>Threshold</th><th>Message</th></tr>{rows}</table>"
+    )
+    Path(path).write_text(_document("LogScope Anomaly Report", body), encoding="utf-8")
