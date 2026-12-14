@@ -16,6 +16,8 @@ from logscope.exports import (
     export_error_groups_html,
     export_incidents_html,
     export_incidents_json,
+    export_root_cause_html,
+    export_root_cause_json,
     export_summary_csv,
     export_summary_html,
     export_timeline_csv,
@@ -23,6 +25,7 @@ from logscope.exports import (
 )
 from logscope.incidents import correlate_incidents
 from logscope.parsers import iter_entries
+from logscope.root_cause import analyze_root_causes
 
 app = typer.Typer(help="Stream, filter, and summarize application log files.")
 console = Console()
@@ -125,6 +128,15 @@ def analyze_file(
             "--incident-window", min=0, help="Maximum bucket distance from incident start."
         ),
     ] = 1,
+    root_cause_json: Annotated[
+        Path | None, typer.Option("--root-cause-json", help="Write ranked root-cause evidence as JSON.")
+    ] = None,
+    root_cause_html: Annotated[
+        Path | None, typer.Option("--root-cause-html", help="Write ranked root-cause evidence as HTML.")
+    ] = None,
+    root_cause_lookback: Annotated[
+        int, typer.Option("--root-cause-lookback", min=0, help="Buckets to inspect before each incident.")
+    ] = 2,
     baseline_buckets: Annotated[
         int,
         typer.Option(
@@ -174,7 +186,8 @@ def analyze_file(
 ) -> None:
     """Analyze a log file and optionally export summary and timeline reports."""
     timeline_requested = any((timeline_output, timeline_csv, timeline_html))
-    incidents_requested = any((incidents_json, incidents_html))
+    root_cause_requested = any((root_cause_json, root_cause_html))
+    incidents_requested = any((incidents_json, incidents_html, root_cause_requested))
     anomalies_requested = any((anomalies_json, anomalies_html, incidents_requested))
     try:
         if timeline_requested and interval not in {"minute", "hour", "day"}:
@@ -219,6 +232,13 @@ def analyze_file(
                 interval=interval,
                 window_buckets=incident_window,
             )
+            if root_cause_requested:
+                incidents = analyze_root_causes(
+                    incidents,
+                    _filtered_entries(path, level, contains, regex, since, until),
+                    interval=interval,
+                    lookback_buckets=root_cause_lookback,
+                )
         timeline = None
         if timeline_requested:
             timeline = build_timeline(
@@ -331,6 +351,16 @@ def analyze_file(
         if incidents_html:
             export_incidents_html(incidents, incidents_html, source=str(path), interval=interval)
             console.print(f"[green]Incident HTML written:[/green] {incidents_html}")
+        if root_cause_json:
+            export_root_cause_json(
+                incidents, root_cause_json, source=str(path), interval=interval
+            )
+            console.print(f"[green]Root-cause JSON written:[/green] {root_cause_json}")
+        if root_cause_html:
+            export_root_cause_html(
+                incidents, root_cause_html, source=str(path), interval=interval
+            )
+            console.print(f"[green]Root-cause HTML written:[/green] {root_cause_html}")
 
     if timeline is not None:
         if timeline_output:
