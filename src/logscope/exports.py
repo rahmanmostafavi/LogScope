@@ -176,7 +176,10 @@ def export_anomalies_html(
         f"<td>{item['threshold']}</td>"
         f"<td>{html.escape(str(item.get('baseline_mode', 'rolling')))}</td>"
         f"<td>{item.get('baseline_samples', '')}</td>"
+        f"<td>{item.get('score', '')}</td>"
+        f"<td>{html.escape(str(item.get('severity', '')))}</td>"
         + (f"<td>{html.escape(str(item.get('group', '')))}</td>" if grouped else "")
+        + f"<td>{html.escape(str(item.get('explanation', '')))}</td>"
         + f"<td><code>{html.escape(item['message'] or '')}</code></td>"
         "</tr>"
         for item in anomalies
@@ -186,7 +189,7 @@ def export_anomalies_html(
         f"<p>Interval: {html.escape(interval)}; anomalies: {len(anomalies)}</p>"
         "<table><tr><th>Time</th><th>Type</th><th>Metric</th><th>Observed</th>"
         f"<th>Baseline median</th><th>Threshold</th><th>Baseline mode</th>"
-        f"<th>Baseline samples</th>{group_header}"
-        f"<th>Message</th></tr>{rows}</table>"
+        f"<th>Baseline samples</th><th>Score</th><th>Severity</th>{group_header}"
+        f"<th>Explanation</th><th>Message</th></tr>{rows}</table>"
     )
     Path(path).write_text(_document("LogScope Anomaly Report", body), encoding="utf-8")
