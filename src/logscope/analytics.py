@@ -137,7 +137,6 @@ def build_error_groups(entries: Iterable[LogEntry], *, limit: int = 20) -> list[
     ]
 
 
-
 def detect_anomalies(
     entries: Iterable[LogEntry],
     *,
@@ -186,16 +185,12 @@ def detect_anomalies(
         if group_by is not None:
             raw_value = entry.fields.get(group_by)
             group_value = (
-                "(missing)"
-                if raw_value is None or str(raw_value).strip() == ""
-                else str(raw_value)
+                "(missing)" if raw_value is None or str(raw_value).strip() == "" else str(raw_value)
             )
 
         buckets = grouped_buckets.setdefault(group_value, {})
         key = _bucket_start(timestamp, interval)
-        bucket = buckets.setdefault(
-            key, {"total": 0, "errors": 0, "messages": Counter()}
-        )
+        bucket = buckets.setdefault(key, {"total": 0, "errors": 0, "messages": Counter()})
         bucket["total"] += 1
         if entry.level in {"ERROR", "CRITICAL"}:
             bucket["errors"] += 1
@@ -217,9 +212,7 @@ def detect_anomalies(
             timeline.append(
                 (
                     current,
-                    buckets.get(
-                        current, {"total": 0, "errors": 0, "messages": Counter()}
-                    ),
+                    buckets.get(current, {"total": 0, "errors": 0, "messages": Counter()}),
                 )
             )
             current += delta
@@ -256,13 +249,9 @@ def detect_anomalies(
             for item in history:
                 message_keys.update(item["messages"])
             for fingerprint in sorted(message_keys):
-                message_history = [
-                    item["messages"].get(fingerprint, 0) for item in history
-                ]
+                message_history = [item["messages"].get(fingerprint, 0) for item in history]
                 message_median = median(message_history)
-                message_mad = median(
-                    abs(value - message_median) for value in message_history
-                )
+                message_mad = median(abs(value - message_median) for value in message_history)
                 scale = max(1.0, 1.4826 * message_mad, message_median * 0.5)
                 threshold = max(
                     minimum_count,
