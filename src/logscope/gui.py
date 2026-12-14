@@ -282,6 +282,9 @@ class LogScopeWindow(QMainWindow):
                 "Threshold",
                 "Baseline mode",
                 "Samples",
+                "Score",
+                "Impact",
+                "Explanation",
                 "Message",
             ]
         )
@@ -434,6 +437,9 @@ class LogScopeWindow(QMainWindow):
                 str(item["threshold"]),
                 item.get("baseline_mode", "rolling"),
                 str(item.get("baseline_samples", "")),
+                str(item.get("score", "")),
+                item.get("severity", ""),
+                item.get("explanation", ""),
                 item["message"] or "",
             )
             for column, value in enumerate(values):
