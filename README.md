@@ -87,7 +87,7 @@ uv sync --extra desktop
 uv run logscope-gui
 ```
 
-The desktop interface supports file selection, combined severity/text/regex/time filters, and tabular results. Analysis runs in a worker thread to keep the interface responsive. To keep very large result sets manageable, the table displays at most 5,000 matching entries while the summary reports the full match count.
+The desktop interface supports file selection, combined severity/text/regex/time filters, and tabbed results for log entries, timeline buckets, and recurring error groups. Choose minute, hour, or day timeline buckets. Analysis runs in a worker thread to keep the interface responsive. To keep very large result sets manageable, the log table displays at most 5,000 matching entries while the summary reports the full match count. Export summary reports as CSV or HTML, timeline reports as CSV or HTML, and recurring error groups as JSON.
 
 ## Development
 
@@ -99,7 +99,7 @@ uv run ruff format --check .
 
 ## Current scope
 
-Error grouping performs a streaming pass and retains one aggregate per distinct normalized error message. Fingerprints normalize UUIDs, hexadecimal values, and integer tokens; this can combine messages whose changing numeric values are incidental, so review the sample message before treating groups as identical. Only ERROR and CRITICAL entries are included. The desktop interface is an initial release; advanced visual analytics and additional export controls remain future work.
+Error grouping performs a streaming pass and retains one aggregate per distinct normalized error message. Fingerprints normalize UUIDs, hexadecimal values, and integer tokens; this can combine messages whose changing numeric values are incidental, so review the sample message before treating groups as identical. Only ERROR and CRITICAL entries are included. The desktop interface is an initial release; graphical chart rendering, pagination for very large result tables, and richer interactive drill-down remain future work.
 
 ## License
 
