@@ -99,9 +99,9 @@ def test_analyze_cli_reports_invalid_regex(tmp_path):
 def test_analyze_cli_exports_recurring_error_groups(tmp_path):
     log_file = tmp_path / "application.log"
     log_file.write_text(
-        "2026-01-01T10:00:00 ERROR Request 123 failed for user 456\\n"
-        "2026-01-01T10:05:00 CRITICAL Request 987 failed for user 654\\n"
-        "2026-01-01T10:10:00 INFO service started\\n",
+        "2026-01-01T10:00:00 ERROR Request 123 failed for user 456\n"
+        "2026-01-01T10:05:00 CRITICAL Request 987 failed for user 654\n"
+        "2026-01-01T10:10:00 INFO service started\n",
         encoding="utf-8",
     )
     output = tmp_path / "error-groups.json"
