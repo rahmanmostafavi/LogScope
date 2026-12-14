@@ -12,13 +12,9 @@ def test_cli_exports_correlated_incident_reports(tmp_path):
     lines = []
     for hour in range(5):
         lines.extend(
-            f"2026-01-01T{hour:02d}:{minute:02d}:00 INFO routine event"
-            for minute in range(5)
+            f"2026-01-01T{hour:02d}:{minute:02d}:00 INFO routine event" for minute in range(5)
         )
-    lines.extend(
-        f"2026-01-01T05:{minute:02d}:00 ERROR database timeout"
-        for minute in range(4)
-    )
+    lines.extend(f"2026-01-01T05:{minute:02d}:00 ERROR database timeout" for minute in range(4))
     log_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
     json_path = tmp_path / "incidents.json"
     html_path = tmp_path / "incidents.html"
@@ -54,8 +50,14 @@ def test_cli_incident_window_must_be_non_negative(tmp_path):
 
     result = runner.invoke(
         app,
-        ["analyze", str(log_file), "--incidents-json", str(tmp_path / "out.json"),
-         "--incident-window", "-1"],
+        [
+            "analyze",
+            str(log_file),
+            "--incidents-json",
+            str(tmp_path / "out.json"),
+            "--incident-window",
+            "-1",
+        ],
     )
 
     assert result.exit_code != 0
