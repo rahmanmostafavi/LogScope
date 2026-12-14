@@ -246,4 +246,3 @@ def export_incidents_html(
         f"{''.join(rows)}</table>"
     )
     Path(path).write_text(_document("LogScope Incident Report", body), encoding="utf-8")
-
