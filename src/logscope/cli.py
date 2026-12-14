@@ -136,7 +136,7 @@ def analyze_file(
         str | None,
         typer.Option(
             "--anomaly-group-by",
-            help="Calculate independent anomaly baselines using a JSON field, e.g. service or host.",
+            help="Group anomaly baselines by a JSON field such as service or host.",
         ),
     ] = None,
 ) -> None:
