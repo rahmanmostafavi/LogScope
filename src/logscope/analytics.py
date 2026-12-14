@@ -170,7 +170,7 @@ def detect_anomalies(
         raise ValueError("Minimum baseline events must be at least 1.")
     if group_by is not None and not group_by.strip():
         raise ValueError("Group-by field must not be empty.")
-    if seasonal_cycles < 3:
+    if seasonal and seasonal_cycles < 3:
         raise ValueError("Seasonal baseline must contain at least 3 cycles.")
 
     seasonal_periods = {"minute": 1440, "hour": 24, "day": 7}
