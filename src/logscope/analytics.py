@@ -137,7 +137,6 @@ def build_error_groups(entries: Iterable[LogEntry], *, limit: int = 20) -> list[
     ]
 
 
-
 def _annotate_anomaly(finding: dict[str, Any]) -> dict[str, Any]:
     """Add a transparent 0-100 impact score and a human-readable explanation."""
     observed = float(finding["observed"])
