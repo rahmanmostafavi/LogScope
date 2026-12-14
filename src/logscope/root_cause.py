@@ -14,7 +14,10 @@ _INTERVAL_DELTAS = {
     "hour": timedelta(hours=1),
     "day": timedelta(days=1),
 }
-_UUID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b", re.I)
+_UUID = re.compile(
+    r"\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b",
+    re.I,
+)
 _HEX = re.compile(r"\b0x[0-9a-f]+\b", re.I)
 _NUMBER = re.compile(r"\b\d+\b")
 
@@ -80,7 +83,7 @@ def analyze_root_causes(
         if timestamp is None or not entry.message.strip():
             continue
         fingerprint = _fingerprint(entry.message)
-        for incident, window_start, window_end, incident_start, candidates in windows:
+        for _incident, window_start, window_end, _incident_start, candidates in windows:
             if not window_start <= timestamp <= window_end:
                 continue
             context = {
@@ -134,7 +137,8 @@ def analyze_root_causes(
                 score += 10
             score = min(100, score)
             evidence = [
-                f"First observed at {candidate['first_timestamp']} (line {candidate['first_line']}).",
+                f"First observed at {candidate['first_timestamp']} "
+                f"(line {candidate['first_line']}).",
                 f"{candidate['count']} matching warning/error event(s) in the incident window.",
                 f"Highest observed severity: {strongest}.",
                 "Occurred before the first anomaly signal." if precursor else
@@ -174,7 +178,8 @@ def analyze_root_causes(
         )
         incident["root_cause_note"] = (
             "Ranked log evidence is heuristic. Temporal precedence and repeated messages "
-            "do not prove causation; verify against traces, deployments, metrics, and system context."
+            "do not prove causation; verify against traces, deployments, metrics, "
+            "and system context."
         )
         for candidate in incident["root_cause_candidates"]:
             candidate.pop("_first_dt", None)
