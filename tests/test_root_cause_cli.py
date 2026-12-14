@@ -12,28 +12,34 @@ def test_cli_exports_root_cause_evidence_for_detected_incident(tmp_path):
     lines = []
     for hour in range(5):
         lines.extend(
-            f"2026-01-01T{hour:02d}:{minute:02d}:00 INFO routine event"
-            for minute in range(5)
+            f"2026-01-01T{hour:02d}:{minute:02d}:00 INFO routine event" for minute in range(5)
         )
-    lines.extend([
-        "2026-01-01T04:35:00 WARNING connection pool low",
-        "2026-01-01T04:45:00 WARNING connection pool low",
-    ])
     lines.extend(
-        f"2026-01-01T05:{minute:02d}:00 ERROR database timeout"
-        for minute in range(4)
+        [
+            "2026-01-01T04:35:00 WARNING connection pool low",
+            "2026-01-01T04:45:00 WARNING connection pool low",
+        ]
     )
+    lines.extend(f"2026-01-01T05:{minute:02d}:00 ERROR database timeout" for minute in range(4))
     source.write_text("\n".join(lines) + "\n", encoding="utf-8")
     json_path = tmp_path / "root-cause.json"
     html_path = tmp_path / "root-cause.html"
 
-    result = runner.invoke(app, [
-        "analyze", str(source),
-        "--root-cause-json", str(json_path),
-        "--root-cause-html", str(html_path),
-        "--interval", "hour",
-        "--root-cause-lookback", "2",
-    ])
+    result = runner.invoke(
+        app,
+        [
+            "analyze",
+            str(source),
+            "--root-cause-json",
+            str(json_path),
+            "--root-cause-html",
+            str(html_path),
+            "--interval",
+            "hour",
+            "--root-cause-lookback",
+            "2",
+        ],
+    )
 
     assert result.exit_code == 0, result.output
     report = json.loads(json_path.read_text(encoding="utf-8"))
