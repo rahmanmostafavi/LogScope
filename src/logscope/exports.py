@@ -183,6 +183,7 @@ def export_anomalies_html(
         f"<p>Source: <code>{html.escape(source)}</code></p>"
         f"<p>Interval: {html.escape(interval)}; anomalies: {len(anomalies)}</p>"
         "<table><tr><th>Time</th><th>Type</th><th>Metric</th><th>Observed</th>"
-        f"<th>Baseline median</th><th>Threshold</th>{group_header}<th>Message</th></tr>{rows}</table>"
+        f"<th>Baseline median</th><th>Threshold</th>{group_header}"
+        f"<th>Message</th></tr>{rows}</table>"
     )
     Path(path).write_text(_document("LogScope Anomaly Report", body), encoding="utf-8")
