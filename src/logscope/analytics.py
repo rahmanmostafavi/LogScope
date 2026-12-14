@@ -167,8 +167,9 @@ def detect_anomalies(
 
     _, timestamp_format = _INTERVAL_FORMATS[interval]
     delta = _INTERVAL_DELTAS[interval]
+    entries_snapshot = list(entries)
     buckets: dict[datetime, dict[str, Any]] = {}
-    for entry in entries:
+    for entry in entries_snapshot:
         if not entry.timestamp:
             continue
         timestamp = _parse_utc_timestamp(entry.timestamp)
