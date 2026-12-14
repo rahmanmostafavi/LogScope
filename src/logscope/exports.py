@@ -1,0 +1,83 @@
+import csv
+import html
+from pathlib import Path
+from typing import Any
+
+from logscope.models import AnalysisSummary
+
+
+def export_summary_csv(summary: AnalysisSummary, path: str | Path) -> None:
+    with Path(path).open("w", encoding="utf-8-sig", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["section", "item", "count"])
+        writer.writerow(["summary", "total_entries", summary.total_entries])
+        writer.writerow(["summary", "first_timestamp", summary.first_timestamp or ""])
+        writer.writerow(["summary", "last_timestamp", summary.last_timestamp or ""])
+        for level, count in sorted(summary.level_counts.items()):
+            writer.writerow(["severity", level, count])
+        for message, count in summary.top_messages:
+            writer.writerow(["top_message", message, count])
+
+
+def export_timeline_csv(buckets: list[dict[str, Any]], path: str | Path) -> None:
+    levels = sorted({level for bucket in buckets for level in bucket["level_counts"]})
+    with Path(path).open("w", encoding="utf-8-sig", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["timestamp", "total", *levels])
+        for bucket in buckets:
+            writer.writerow([
+                bucket["timestamp"],
+                bucket["total"],
+                *(bucket["level_counts"].get(level, 0) for level in levels),
+            ])
+
+
+def _document(title: str, body: str) -> str:
+    safe_title = html.escape(title)
+    return (
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+        f"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>{safe_title}</title>"
+        "<style>body{font-family:Segoe UI,Arial,sans-serif;margin:2rem;color:#222}"
+        "table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{border:1px solid #ddd;"
+        "padding:.55rem;text-align:left}th{background:#f2f2f2}code{overflow-wrap:anywhere}</style>"
+        f"</head><body><h1>{safe_title}</h1>{body}</body></html>"
+    )
+
+
+def export_summary_html(summary: AnalysisSummary, path: str | Path) -> None:
+    rows = "".join(
+        f"<tr><td>{html.escape(level)}</td><td>{count}</td></tr>"
+        for level, count in sorted(summary.level_counts.items())
+    )
+    messages = "".join(
+        f"<tr><td>{html.escape(message)}</td><td>{count}</td></tr>"
+        for message, count in summary.top_messages
+    )
+    body = (
+        f"<p>Source: <code>{html.escape(summary.source)}</code></p>"
+        f"<p>Total entries: <strong>{summary.total_entries}</strong></p>"
+        f"<p>First timestamp: {html.escape(summary.first_timestamp or 'N/A')}</p>"
+        f"<p>Last timestamp: {html.escape(summary.last_timestamp or 'N/A')}</p>"
+        f"<h2>Severity counts</h2><table><tr><th>Level</th><th>Count</th></tr>{rows}</table>"
+        f"<h2>Most frequent messages</h2><table><tr><th>Message</th><th>Count</th></tr>{messages}</table>"
+    )
+    Path(path).write_text(_document("LogScope Summary", body), encoding="utf-8")
+
+
+def export_timeline_html(
+    buckets: list[dict[str, Any]], path: str | Path, *, source: str = ""
+) -> None:
+    levels = sorted({level for bucket in buckets for level in bucket["level_counts"]})
+    headers = "".join(f"<th>{html.escape(level)}</th>" for level in levels)
+    rows = "".join(
+        "<tr>"
+        f"<td>{html.escape(str(bucket['timestamp']))}</td><td>{bucket['total']}</td>"
+        + "".join(f"<td>{bucket['level_counts'].get(level, 0)}</td>" for level in levels)
+        + "</tr>"
+        for bucket in buckets
+    )
+    body = (
+        f"<p>Source: <code>{html.escape(source)}</code></p>"
+        f"<table><tr><th>Timestamp</th><th>Total</th>{headers}</tr>{rows}</table>"
+    )
+    Path(path).write_text(_document("LogScope Timeline", body), encoding="utf-8")
