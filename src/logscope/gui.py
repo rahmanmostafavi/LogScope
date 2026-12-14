@@ -139,21 +139,13 @@ class LogScopeWindow(QMainWindow):
         self.clear_button = QPushButton("Clear filters")
         self.clear_button.clicked.connect(self._clear_filters)
         self.export_summary_csv_button = QPushButton("Summary CSV")
-        self.export_summary_csv_button.clicked.connect(
-            lambda: self._export_summary("csv")
-        )
+        self.export_summary_csv_button.clicked.connect(lambda: self._export_summary("csv"))
         self.export_summary_html_button = QPushButton("Summary HTML")
-        self.export_summary_html_button.clicked.connect(
-            lambda: self._export_summary("html")
-        )
+        self.export_summary_html_button.clicked.connect(lambda: self._export_summary("html"))
         self.export_timeline_csv_button = QPushButton("Timeline CSV")
-        self.export_timeline_csv_button.clicked.connect(
-            lambda: self._export_timeline("csv")
-        )
+        self.export_timeline_csv_button.clicked.connect(lambda: self._export_timeline("csv"))
         self.export_timeline_html_button = QPushButton("Timeline HTML")
-        self.export_timeline_html_button.clicked.connect(
-            lambda: self._export_timeline("html")
-        )
+        self.export_timeline_html_button.clicked.connect(lambda: self._export_timeline("html"))
         self.export_groups_button = QPushButton("Error Groups JSON")
         self.export_groups_button.clicked.connect(self._export_groups)
         for button in (
@@ -173,12 +165,8 @@ class LogScopeWindow(QMainWindow):
         layout.addWidget(self.summary_label)
 
         self.tabs = QTabWidget()
-        self.log_table = self._create_table(
-            ["Timestamp", "Level", "Message", "Line"]
-        )
-        self.timeline_table = self._create_table(
-            ["Time bucket", "Total", "Severity breakdown"]
-        )
+        self.log_table = self._create_table(["Timestamp", "Level", "Message", "Line"])
+        self.timeline_table = self._create_table(["Time bucket", "Total", "Severity breakdown"])
         self.groups_table = self._create_table(
             [
                 "Occurrences",
@@ -285,10 +273,7 @@ class LogScopeWindow(QMainWindow):
             values = (
                 bucket["timestamp"],
                 str(bucket["total"]),
-                ", ".join(
-                    f"{level}: {count}"
-                    for level, count in bucket["level_counts"].items()
-                ),
+                ", ".join(f"{level}: {count}" for level, count in bucket["level_counts"].items()),
             )
             for column, value in enumerate(values):
                 self.timeline_table.setItem(row, column, QTableWidgetItem(value))
@@ -297,10 +282,7 @@ class LogScopeWindow(QMainWindow):
         for row, group in enumerate(groups):
             values = (
                 str(group["count"]),
-                ", ".join(
-                    f"{level}: {count}"
-                    for level, count in group["level_counts"].items()
-                ),
+                ", ".join(f"{level}: {count}" for level, count in group["level_counts"].items()),
                 group["first_timestamp"] or "",
                 group["last_timestamp"] or "",
                 group["message"],
