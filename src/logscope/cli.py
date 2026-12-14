@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 from typing import Annotated
 
@@ -13,7 +14,7 @@ app = typer.Typer(help="Stream, filter, and summarize application log files.")
 console = Console()
 
 
-@app.command()
+@app.command("analyze")
 def analyze_file(
     path: Annotated[Path, typer.Argument(exists=True, readable=True, dir_okay=False)],
     level: Annotated[str | None, typer.Option("--level", help="Filter by severity.")] = None,
