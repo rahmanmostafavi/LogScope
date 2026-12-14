@@ -17,7 +17,9 @@ jobs:
       - name: Install desktop dependencies
         run: uv sync --extra desktop
       - name: Build Windows desktop application
-        run: uv run pyinstaller --noconfirm --clean --windowed --name LogScope --paths src src/logscope/gui.py
+        run: >-
+          uv run pyinstaller --noconfirm --clean --windowed
+          --name LogScope --paths src src/logscope/gui.py
       - name: Upload Windows application
         uses: actions/upload-artifact@v4
         with:
