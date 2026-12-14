@@ -35,8 +35,7 @@ def filter_entries(
     if level:
         selected_levels.add(level.upper())
     selected_levels = {
-        {"WARN": "WARNING", "FATAL": "CRITICAL"}.get(item, item)
-        for item in selected_levels
+        {"WARN": "WARNING", "FATAL": "CRITICAL"}.get(item, item) for item in selected_levels
     }
     pattern = re.compile(regex, re.IGNORECASE) if regex else None
     needle = contains.casefold() if contains else None
