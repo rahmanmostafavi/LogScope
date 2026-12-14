@@ -282,3 +282,46 @@ def test_analyze_cli_groups_anomalies_by_json_field(tmp_path):
     assert {item["group"] for item in report["anomalies"]} == {"alpha"}
     assert all(item["group_by"] == "service" for item in report["anomalies"])
     assert "<th>Group</th>" in html_output.read_text(encoding="utf-8")
+
+
+
+def test_analyze_cli_enables_seasonal_anomaly_detection(tmp_path):
+    log_file = tmp_path / "seasonal.jsonl"
+    records = []
+    for day in range(4):
+        for hour in range(24):
+            count = 20 if day == 3 and hour == 10 else 8 if hour == 10 else 1
+            records.extend(
+                {
+                    "timestamp": f"2026-01-{day + 1:02d}T{hour:02d}:00:00",
+                    "level": "ERROR" if hour == 10 else "INFO",
+                    "message": "database timeout" if hour == 10 else "routine event",
+                }
+                for _ in range(count)
+            )
+    log_file.write_text(
+        "".join(json.dumps(record) + "\\n" for record in records),
+        encoding="utf-8",
+    )
+    output = tmp_path / "seasonal-anomalies.json"
+
+    result = runner.invoke(
+        app,
+        [
+            "analyze",
+            str(log_file),
+            "--anomalies-json",
+            str(output),
+            "--interval",
+            "hour",
+            "--anomaly-seasonal",
+            "--anomaly-seasonal-cycles",
+            "3",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["anomaly_count"] >= 1
+    assert {item["timestamp"] for item in report["anomalies"]} == {"2026-01-04T10"}
+    assert all(item["baseline_mode"] == "seasonal" for item in report["anomalies"])
