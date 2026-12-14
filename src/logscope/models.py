@@ -31,8 +31,7 @@ class AnalysisSummary:
             "total_entries": self.total_entries,
             "level_counts": self.level_counts,
             "top_messages": [
-                {"message": message, "count": count}
-                for message, count in self.top_messages
+                {"message": message, "count": count} for message, count in self.top_messages
             ],
             "first_timestamp": self.first_timestamp,
             "last_timestamp": self.last_timestamp,
