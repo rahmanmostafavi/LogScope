@@ -283,6 +283,7 @@ def test_analyze_cli_groups_anomalies_by_json_field(tmp_path):
     assert all(item["group_by"] == "service" for item in report["anomalies"])
     assert "<th>Group</th>" in html_output.read_text(encoding="utf-8")
 
+
 def test_analyze_cli_enables_seasonal_anomaly_detection(tmp_path):
     log_file = tmp_path / "seasonal.jsonl"
     records = []
