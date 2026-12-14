@@ -70,7 +70,8 @@ def analyze_root_causes(
             incident["root_cause_candidates"] = []
             incident["root_cause_status"] = "insufficient_evidence"
             continue
-        windows.append((incident, start - delta * lookback_buckets, end, start, {}))
+        inclusive_end = end + delta - timedelta(microseconds=1)
+        windows.append((incident, start - delta * lookback_buckets, inclusive_end, start, {}))
 
     for entry in entries:
         if entry.level not in {"WARNING", "ERROR", "CRITICAL"}:
