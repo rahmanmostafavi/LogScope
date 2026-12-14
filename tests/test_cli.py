@@ -124,11 +124,11 @@ def test_analyze_cli_exports_recurring_error_groups(tmp_path):
 def test_analyze_cli_combines_levels_text_regex_and_date_range(tmp_path):
     log_file = tmp_path / "combined.jsonl"
     log_file.write_text(
-        '{"timestamp":"2026-12-14T09:59:59Z","level":"ERROR","message":"database timeout"}\\n'
-        '{"timestamp":"2026-12-14T10:00:00Z","level":"ERROR","message":"Database timeout"}\\n'
-        '{"timestamp":"2026-12-14T10:30:00Z","level":"CRITICAL","message":"database unavailable"}\\n'
-        '{"timestamp":"2026-12-14T10:45:00Z","level":"INFO","message":"database timeout"}\\n'
-        '{"timestamp":"2026-12-15T10:00:00Z","level":"ERROR","message":"database timeout"}\\n',
+        '{"timestamp":"2026-12-14T09:59:59Z","level":"ERROR","message":"database timeout"}\n'
+        '{"timestamp":"2026-12-14T10:00:00Z","level":"ERROR","message":"Database timeout"}\n'
+        '{"timestamp":"2026-12-14T10:30:00Z","level":"CRITICAL","message":"database unavailable"}\n'
+        '{"timestamp":"2026-12-14T10:45:00Z","level":"INFO","message":"database timeout"}\n'
+        '{"timestamp":"2026-12-15T10:00:00Z","level":"ERROR","message":"database timeout"}\n',
         encoding="utf-8",
     )
     output = tmp_path / "combined.json"
@@ -163,7 +163,7 @@ def test_analyze_cli_combines_levels_text_regex_and_date_range(tmp_path):
 
 def test_analyze_cli_rejects_invalid_date_range(tmp_path):
     log_file = tmp_path / "application.log"
-    log_file.write_text("ERROR database unavailable\\n", encoding="utf-8")
+    log_file.write_text("ERROR database unavailable\n", encoding="utf-8")
 
     result = runner.invoke(
         app,
