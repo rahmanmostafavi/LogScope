@@ -23,9 +23,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from logscope.analytics import build_error_groups, build_timeline
+from logscope.analytics import build_error_groups, build_timeline, detect_anomalies
 from logscope.engine import analyze, filter_entries
 from logscope.exports import (
+    export_anomalies_html,
+    export_anomalies_json,
     export_error_groups_csv,
     export_error_groups_html,
     export_summary_csv,
@@ -106,7 +108,7 @@ class TimelineChart(QWidget):
 
 
 class AnalysisWorker(QThread):
-    completed = Signal(object, object, int, object, object)
+    completed = Signal(object, object, int, object, object, object)
     failed = Signal(str)
 
     def __init__(
@@ -147,7 +149,8 @@ class AnalysisWorker(QThread):
                     rows.append(entry)
             timeline = build_timeline(self._entries(), interval=self.interval)
             groups = build_error_groups(self._entries())
-            self.completed.emit(summary, rows, summary.total_entries, timeline, groups)
+            anomalies = detect_anomalies(self._entries(), interval=self.interval)
+            self.completed.emit(summary, rows, summary.total_entries, timeline, groups, anomalies)
         except Exception as exc:
             self.failed.emit(str(exc))
 
@@ -161,6 +164,7 @@ class LogScopeWindow(QMainWindow):
         self._summary = None
         self._timeline = []
         self._groups = []
+        self._anomalies = []
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -222,6 +226,10 @@ class LogScopeWindow(QMainWindow):
         self.export_groups_csv_button.clicked.connect(lambda: self._export_groups("csv"))
         self.export_groups_html_button = QPushButton("Error Groups HTML")
         self.export_groups_html_button.clicked.connect(lambda: self._export_groups("html"))
+        self.export_anomalies_json_button = QPushButton("Anomalies JSON")
+        self.export_anomalies_json_button.clicked.connect(lambda: self._export_anomalies("json"))
+        self.export_anomalies_html_button = QPushButton("Anomalies HTML")
+        self.export_anomalies_html_button.clicked.connect(lambda: self._export_anomalies("html"))
         for button in (
             self.run_button,
             self.clear_button,
@@ -232,6 +240,8 @@ class LogScopeWindow(QMainWindow):
             self.export_groups_json_button,
             self.export_groups_csv_button,
             self.export_groups_html_button,
+            self.export_anomalies_json_button,
+            self.export_anomalies_html_button,
         ):
             actions.addWidget(button)
         layout.addLayout(actions)
@@ -243,6 +253,9 @@ class LogScopeWindow(QMainWindow):
         self.tabs = QTabWidget()
         self.log_table = self._create_table(["Timestamp", "Level", "Message", "Line"])
         self.timeline_table = self._create_table(["Time bucket", "Total", "Severity breakdown"])
+        self.anomalies_table = self._create_table(
+            ["Time", "Type", "Metric", "Observed", "Baseline median", "Threshold", "Message"]
+        )
         self.groups_table = self._create_table(
             [
                 "Occurrences",
@@ -261,6 +274,7 @@ class LogScopeWindow(QMainWindow):
         self.tabs.addTab(self.log_table, "Log entries")
         self.tabs.addTab(timeline_page, "Timeline")
         self.tabs.addTab(self.groups_table, "Recurring errors")
+        self.tabs.addTab(self.anomalies_table, "Anomalies")
         layout.addWidget(self.tabs, 1)
 
         self.status_label = QLabel("Ready")
@@ -335,10 +349,11 @@ class LogScopeWindow(QMainWindow):
         self._worker.finished.connect(lambda: self.run_button.setEnabled(True))
         self._worker.start()
 
-    def _show_results(self, summary, entries, total: int, timeline, groups) -> None:
+    def _show_results(self, summary, entries, total: int, timeline, groups, anomalies) -> None:
         self._summary = summary
         self._timeline = timeline
         self._groups = groups
+        self._anomalies = anomalies
         self.timeline_chart.set_buckets(timeline)
 
         self.log_table.setRowCount(len(entries))
@@ -375,12 +390,27 @@ class LogScopeWindow(QMainWindow):
             for column, value in enumerate(values):
                 self.groups_table.setItem(row, column, QTableWidgetItem(value))
 
+        self.anomalies_table.setRowCount(len(anomalies))
+        for row, item in enumerate(anomalies):
+            values = (
+                item["timestamp"],
+                item["type"],
+                item["metric"],
+                str(item["observed"]),
+                str(item["baseline_median"]),
+                str(item["threshold"]),
+                item["message"] or "",
+            )
+            for column, value in enumerate(values):
+                self.anomalies_table.setItem(row, column, QTableWidgetItem(value))
+
         levels = ", ".join(f"{key}: {value}" for key, value in summary.level_counts.items())
         displayed = min(total, _MAX_DISPLAY_ROWS)
         self.summary_label.setText(
             f"Matched: {total:,}    Displayed: {displayed:,}    "
             f"Severity: {levels or 'None'}    "
-            f"Timeline buckets: {len(timeline):,}    Error groups: {len(groups):,}"
+            f"Timeline buckets: {len(timeline):,}    Error groups: {len(groups):,}    "
+            f"Anomalies: {len(anomalies):,}"
         )
         self.status_label.setText(
             f"Analysis complete. {total:,} matching entries; "
@@ -471,6 +501,27 @@ class LogScopeWindow(QMainWindow):
                     source=self._summary.source if self._summary else "",
                 )
             self.status_label.setText(f"Error groups report saved: {path}")
+        except OSError as exc:
+            self._show_error(str(exc))
+
+
+    def _export_anomalies(self, file_type: str) -> None:
+        if not self._anomalies:
+            QMessageBox.information(self, "LogScope", "No anomaly findings are available.")
+            return
+        path = self._save_path(
+            "Export anomalies",
+            f"{file_type.upper()} files (*.{file_type})",
+        )
+        if path is None:
+            return
+        try:
+            source = self._summary.source if self._summary else ""
+            if file_type == "json":
+                export_anomalies_json(self._anomalies, path, source=source)
+            else:
+                export_anomalies_html(self._anomalies, path, source=source)
+            self.status_label.setText(f"Anomaly report saved: {path}")
         except OSError as exc:
             self._show_error(str(exc))
 
