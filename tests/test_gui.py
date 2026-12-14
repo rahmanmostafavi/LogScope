@@ -29,6 +29,9 @@ def test_logscope_window_initializes_and_clears_filters():
     assert window.timeline_chart._buckets == []
     assert window.groups_table.columnCount() == 6
     assert not window.export_summary_csv_button.isEnabled()
+    assert not window.export_groups_json_button.isEnabled()
+    assert not window.export_groups_csv_button.isEnabled()
+    assert not window.export_groups_html_button.isEnabled()
 
 
 def test_analysis_worker_returns_filtered_entries_and_analytics(tmp_path):
@@ -84,3 +87,29 @@ def test_timeline_chart_accepts_buckets():
     chart.set_buckets(buckets)
 
     assert chart._buckets == buckets
+
+
+
+def test_error_group_export_buttons_enable_after_analysis_results():
+    _app()
+    window = LogScopeWindow()
+    window._show_results(
+        type("Summary", (), {"source": "sample.log", "total_entries": 1, "level_counts": {"ERROR": 1}})(),
+        [],
+        1,
+        [],
+        [
+            {
+                "fingerprint": "abc123",
+                "count": 1,
+                "level_counts": {"ERROR": 1},
+                "first_timestamp": None,
+                "last_timestamp": None,
+                "message": "database failed",
+            }
+        ],
+    )
+
+    assert window.export_groups_json_button.isEnabled()
+    assert window.export_groups_csv_button.isEnabled()
+    assert window.export_groups_html_button.isEnabled()
