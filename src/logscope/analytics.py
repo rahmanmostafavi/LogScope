@@ -137,6 +137,39 @@ def build_error_groups(entries: Iterable[LogEntry], *, limit: int = 20) -> list[
     ]
 
 
+
+def _annotate_anomaly(finding: dict[str, Any]) -> dict[str, Any]:
+    """Add a transparent 0-100 impact score and a human-readable explanation."""
+    observed = float(finding["observed"])
+    baseline = float(finding["baseline_median"])
+    threshold = float(finding["threshold"])
+    if finding["type"] == "event_drop":
+        deviation = max(0.0, 1.0 - observed / max(baseline, 1.0))
+        score = min(100, round(50 + deviation * 100))
+        direction = "dropped"
+    else:
+        excess = max(0.0, observed / max(threshold, 1.0) - 1.0)
+        score = min(100, round(50 + excess * 50))
+        direction = "rose"
+
+    severity = "critical" if score >= 85 else "high" if score >= 70 else "medium"
+    metric_labels = {
+        "error_spike": "ERROR/CRITICAL events",
+        "message_spike": "matching message occurrences",
+        "event_drop": "total events",
+    }
+    metric_label = metric_labels.get(finding["type"], finding["metric"])
+    mode = finding.get("baseline_mode", "rolling")
+    finding["score"] = score
+    finding["severity"] = severity
+    finding["explanation"] = (
+        f"{metric_label} {direction} to {observed:g}; "
+        f"baseline median is {baseline:g} and detection threshold is {threshold:g}. "
+        f"Impact score: {score}/100 ({severity}); baseline: {mode}."
+    )
+    return finding
+
+
 def detect_anomalies(
     entries: Iterable[LogEntry],
     *,
@@ -261,7 +294,7 @@ def detect_anomalies(
                 finding.update(baseline_metadata)
                 if group_by is not None:
                     finding.update({"group_by": group_by, "group": group_value})
-                anomalies.append(finding)
+                anomalies.append(_annotate_anomaly(finding))
 
             message_keys = set(current_bucket["messages"])
             for item in history:
