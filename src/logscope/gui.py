@@ -180,7 +180,14 @@ class LogScopeWindow(QMainWindow):
             ["Time bucket", "Total", "Severity breakdown"]
         )
         self.groups_table = self._create_table(
-            ["Occurrences", "Severity breakdown", "First seen", "Last seen", "Message", "Fingerprint"]
+            [
+                "Occurrences",
+                "Severity breakdown",
+                "First seen",
+                "Last seen",
+                "Message",
+                "Fingerprint",
+            ]
         )
         self.tabs.addTab(self.log_table, "Log entries")
         self.tabs.addTab(self.timeline_table, "Timeline")
