@@ -59,7 +59,7 @@ def analyze_file(
     ] = None,
     since: Annotated[
         str | None,
-        typer.Option("--since", help="Include entries at or after this ISO 8601 timestamp.")
+        typer.Option("--since", help="Include entries at or after this ISO 8601 timestamp."),
     ] = None,
     until: Annotated[
         str | None,
