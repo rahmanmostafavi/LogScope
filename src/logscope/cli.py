@@ -109,22 +109,14 @@ def analyze_file(
         Path | None, typer.Option("--anomalies-html", help="Write anomaly findings as HTML.")
     ] = None,
     baseline_buckets: Annotated[
-        int,
-        typer.Option(
-            "--baseline-buckets", min=3, help="Number of prior buckets used as baseline."
-        )
+        int, typer.Option("--baseline-buckets", min=3, help="Number of prior buckets used as baseline.")
     ] = 5,
     sensitivity: Annotated[
-        float,
-        typer.Option(
-            "--sensitivity", min=0.1, help="Anomaly sensitivity; higher values reduce alerts."
-        )
+        float, typer.Option("--sensitivity", min=0.1, help="Anomaly sensitivity; higher values reduce alerts.")
     ] = 3.0,
     minimum_anomaly_count: Annotated[
         int,
-        typer.Option(
-            "--minimum-anomaly-count", min=1, help="Minimum count required for spike alerts."
-        )
+        typer.Option("--minimum-anomaly-count", min=1, help="Minimum count required for spike alerts."),
     ] = 3,
 ) -> None:
     """Analyze a log file and optionally export summary and timeline reports."""
