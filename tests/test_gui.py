@@ -94,7 +94,11 @@ def test_error_group_export_buttons_enable_after_analysis_results():
     _app()
     window = LogScopeWindow()
     window._show_results(
-        type("Summary", (), {"source": "sample.log", "total_entries": 1, "level_counts": {"ERROR": 1}})(),
+        type(
+            "Summary",
+            (),
+            {"source": "sample.log", "total_entries": 1, "level_counts": {"ERROR": 1}},
+        )(),
         [],
         1,
         [],
