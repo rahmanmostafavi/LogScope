@@ -200,7 +200,6 @@ def test_detect_anomalies_uses_independent_group_baselines():
     assert all(item["timestamp"] == "2026-01-01T05" for item in findings)
 
 
-
 def test_detect_anomalies_uses_matching_daily_seasonal_slots():
     from logscope.analytics import detect_anomalies
 
