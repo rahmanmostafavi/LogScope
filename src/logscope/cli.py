@@ -114,7 +114,7 @@ def analyze_file(
             "--baseline-buckets",
             min=3,
             help="Number of prior buckets used as baseline.",
-        )
+        ),
     ] = 5,
     sensitivity: Annotated[
         float,
@@ -122,7 +122,7 @@ def analyze_file(
             "--sensitivity",
             min=0.1,
             help="Anomaly sensitivity; higher values reduce alerts.",
-        )
+        ),
     ] = 3.0,
     minimum_anomaly_count: Annotated[
         int,
