@@ -203,3 +203,41 @@ def test_analyze_cli_exports_recurring_error_groups_as_csv_and_html(tmp_path):
     assert html_output.exists()
     assert "database request 123 failed" in csv_output.read_text(encoding="utf-8-sig")
     assert "LogScope Recurring Errors" in html_output.read_text(encoding="utf-8")
+
+
+def test_analyze_cli_exports_anomaly_reports(tmp_path):
+    log_file = tmp_path / "anomaly.log"
+    lines = []
+    for hour in range(5):
+        lines.extend(
+            f"2026-01-01T{hour:02d}:{minute:02d}:00 INFO routine event"
+            for minute in range(10)
+        )
+    lines.extend(
+        f"2026-01-01T05:{minute:02d}:00 ERROR database timeout"
+        for minute in range(5)
+    )
+    log_file.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    json_output = tmp_path / "anomalies.json"
+    html_output = tmp_path / "anomalies.html"
+
+    result = runner.invoke(
+        app,
+        [
+            "analyze",
+            str(log_file),
+            "--anomalies-json",
+            str(json_output),
+            "--anomalies-html",
+            str(html_output),
+            "--interval",
+            "hour",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    report = json.loads(json_output.read_text(encoding="utf-8"))
+    assert report["anomaly_count"] >= 1
+    assert any(item["type"] == "error_spike" for item in report["anomalies"])
+    assert html_output.exists()
+    assert "LogScope Anomaly Report" in html_output.read_text(encoding="utf-8")
