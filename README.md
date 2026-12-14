@@ -6,11 +6,12 @@ LogScope is a streaming log analysis and diagnostics tool for developers and ope
 
 - Stream processing for large TXT, LOG, and JSONL files
 - TXT, LOG, JSON, and JSONL input
-- Filter by severity, text, and regular expression
+- Combined filters for severity, timestamp range, text, and regular expressions
 - Basic statistics: total entries, severity counts, and frequent messages
 - Time-bucket analysis by minute, hour, or day
 - Summary reports in JSON, CSV, and HTML
-- Timeline reports in JSON, CSV, and HTML\n- Recurring ERROR/CRITICAL grouping using stable message fingerprints
+- Timeline reports in JSON, CSV, and HTML
+- Recurring ERROR/CRITICAL grouping using stable message fingerprints
 - CLI output designed for terminal use
 - Extensible parser architecture
 
@@ -27,13 +28,33 @@ uv sync --extra dev
 
 ## Usage
 
+Analyze a log file:
+
 ```powershell
 uv run logscope analyze path\to\application.log
-uv run logscope analyze path\to\application.jsonl --level ERROR
+```
+
+Combine multiple filters in a single query:
+
+```powershell
+uv run logscope analyze path\to\application.jsonl --level ERROR --level CRITICAL --since 2026-12-14T08:00:00Z --until 2026-12-14 --contains "database" --regex "timeout|unavailable" --json filtered-report.json
+```
+
+- Repeat `--level` to select multiple severities.
+- `--since` is inclusive; `--until` is inclusive. A date-only `--until` value includes the entire day.
+- Timestamps without a timezone offset are interpreted as UTC. Offset-aware timestamps are normalized to UTC for comparison.
+- Records with missing or invalid timestamps are excluded only when a time filter is active.
+- Text matching is case-insensitive. Regex matching is also case-insensitive.
+- All supplied filters are combined with AND logic.
+
+Other examples:
+
+```powershell
 uv run logscope analyze path\to\application.log --contains "connection refused"
 uv run logscope analyze path\to\application.log --regex "timeout|unavailable"
 uv run logscope analyze path\to\application.log --json report.json
 uv run logscope analyze path\to\application.log --timeline-json timeline.json --interval hour
+uv run logscope analyze path\to\application.jsonl --groups-json recurring-errors.json
 ```
 
 Supported severity names are TRACE, DEBUG, INFO, WARNING, WARN, ERROR, and CRITICAL. Unrecognized text-log lines are retained as entries with an UNKNOWN level rather than discarded.
@@ -44,7 +65,11 @@ Timeline output groups timestamped records into minute, hour, or day buckets. Ea
 
 Timeline generation performs a second streaming pass over the source file when requested. It does not retain individual log records in memory. CSV exports use UTF-8 with a BOM for spreadsheet compatibility. HTML exports escape log messages and source values before rendering.
 
-## Recurring error groups\n\nUse `--groups-json` to group ERROR and CRITICAL entries by normalized message fingerprint. The JSON report includes a stable fingerprint, representative message, occurrence count, severity breakdown, and first/last timestamps. Grouping performs an additional streaming pass and retains one aggregate per distinct normalized message. Review representative messages because normalization of numeric and hexadecimal tokens may combine distinct errors.\n\n## Input formats
+## Recurring error groups
+
+Use `--groups-json` to group ERROR and CRITICAL entries by normalized message fingerprint. The JSON report includes a stable fingerprint, representative message, occurrence count, severity breakdown, and first/last timestamps. Grouping performs an additional streaming pass and retains one aggregate per distinct normalized message. Review representative messages because normalization of numeric and hexadecimal tokens may combine distinct errors.
+
+## Input formats
 
 - **TXT / LOG:** one event per line. A timestamp and severity are detected when present.
 - **JSON:** a JSON array or a single JSON object. Standard JSON documents are parsed as a whole; use JSONL for very large structured logs.
