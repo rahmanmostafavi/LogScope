@@ -8,7 +8,6 @@ from rich.console import Console
 from rich.table import Table
 
 from logscope.analytics import build_error_groups, build_timeline, detect_anomalies
-from logscope.incidents import correlate_incidents
 from logscope.engine import analyze, filter_entries
 from logscope.exports import (
     export_anomalies_html,
@@ -22,6 +21,7 @@ from logscope.exports import (
     export_timeline_csv,
     export_timeline_html,
 )
+from logscope.incidents import correlate_incidents
 from logscope.parsers import iter_entries
 
 app = typer.Typer(help="Stream, filter, and summarize application log files.")
