@@ -129,13 +129,18 @@ def analyze_file(
         ),
     ] = 1,
     root_cause_json: Annotated[
-        Path | None, typer.Option("--root-cause-json", help="Write ranked root-cause evidence as JSON.")
+        Path | None,
+        typer.Option("--root-cause-json", help="Write ranked root-cause evidence as JSON."),
     ] = None,
     root_cause_html: Annotated[
-        Path | None, typer.Option("--root-cause-html", help="Write ranked root-cause evidence as HTML.")
+        Path | None,
+        typer.Option("--root-cause-html", help="Write ranked root-cause evidence as HTML."),
     ] = None,
     root_cause_lookback: Annotated[
-        int, typer.Option("--root-cause-lookback", min=0, help="Buckets to inspect before each incident.")
+        int,
+        typer.Option(
+            "--root-cause-lookback", min=0, help="Buckets to inspect before each incident."
+        ),
     ] = 2,
     baseline_buckets: Annotated[
         int,
