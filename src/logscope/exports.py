@@ -273,9 +273,11 @@ def export_root_cause_html(
     for incident in incidents:
         rows = []
         for candidate in incident.get("root_cause_candidates", []):
-            evidence = "<ul>" + "".join(
-                f"<li>{html.escape(item)}</li>" for item in candidate.get("evidence", [])
-            ) + "</ul>"
+            evidence = (
+                "<ul>"
+                + "".join(f"<li>{html.escape(item)}</li>" for item in candidate.get("evidence", []))
+                + "</ul>"
+            )
             context = ", ".join(
                 f"{html.escape(key)}={html.escape(value)}"
                 for key, value in candidate.get("context", {}).items()
