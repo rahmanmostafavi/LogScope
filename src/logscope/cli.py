@@ -9,6 +9,12 @@ from rich.table import Table
 
 from logscope.analytics import build_timeline
 from logscope.engine import analyze, filter_entries
+from logscope.exports import (
+    export_summary_csv,
+    export_summary_html,
+    export_timeline_csv,
+    export_timeline_html,
+)
 from logscope.parsers import iter_entries
 
 app = typer.Typer(help="Stream, filter, and summarize application log files.")
@@ -26,16 +32,29 @@ def analyze_file(
     json_output: Annotated[
         Path | None, typer.Option("--json", help="Write summary JSON to this path.")
     ] = None,
+    csv_output: Annotated[
+        Path | None, typer.Option("--csv", help="Write summary CSV to this path.")
+    ] = None,
+    html_output: Annotated[
+        Path | None, typer.Option("--html", help="Write summary HTML to this path.")
+    ] = None,
     timeline_output: Annotated[
-        Path | None, typer.Option("--timeline-json", help="Write time-bucket statistics to JSON.")
+        Path | None, typer.Option("--timeline-json", help="Write timeline JSON to this path.")
+    ] = None,
+    timeline_csv: Annotated[
+        Path | None, typer.Option("--timeline-csv", help="Write timeline CSV to this path.")
+    ] = None,
+    timeline_html: Annotated[
+        Path | None, typer.Option("--timeline-html", help="Write timeline HTML to this path.")
     ] = None,
     interval: Annotated[
         str, typer.Option("--interval", help="Timeline bucket: minute, hour, or day.")
     ] = "hour",
 ) -> None:
     """Analyze a log file and optionally export summary and timeline reports."""
+    timeline_requested = any((timeline_output, timeline_csv, timeline_html))
     try:
-        if timeline_output and interval not in {"minute", "hour", "day"}:
+        if timeline_requested and interval not in {"minute", "hour", "day"}:
             raise ValueError("Interval must be one of: minute, hour, day.")
 
         summary = analyze(
@@ -43,7 +62,7 @@ def analyze_file(
             filter_entries(iter_entries(path), level=level, contains=contains, regex=regex),
         )
         timeline = None
-        if timeline_output:
+        if timeline_requested:
             timeline = build_timeline(
                 filter_entries(iter_entries(path), level=level, contains=contains, regex=regex),
                 interval=interval,
@@ -75,16 +94,31 @@ def analyze_file(
         )
         console.print(f"[green]JSON report written:[/green] {json_output}")
 
-    if timeline_output and timeline is not None:
-        timeline_output.write_text(
-            json.dumps(
-                {"source": str(path), "interval": interval, "buckets": timeline},
-                ensure_ascii=False,
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
-        console.print(f"[green]Timeline report written:[/green] {timeline_output}")
+    if csv_output:
+        export_summary_csv(summary, csv_output)
+        console.print(f"[green]CSV report written:[/green] {csv_output}")
+
+    if html_output:
+        export_summary_html(summary, html_output)
+        console.print(f"[green]HTML report written:[/green] {html_output}")
+
+    if timeline is not None:
+        if timeline_output:
+            timeline_output.write_text(
+                json.dumps(
+                    {"source": str(path), "interval": interval, "buckets": timeline},
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            console.print(f"[green]Timeline JSON written:[/green] {timeline_output}")
+        if timeline_csv:
+            export_timeline_csv(timeline, timeline_csv)
+            console.print(f"[green]Timeline CSV written:[/green] {timeline_csv}")
+        if timeline_html:
+            export_timeline_html(timeline, timeline_html, source=str(path))
+            console.print(f"[green]Timeline HTML written:[/green] {timeline_html}")
 
 
 if __name__ == "__main__":
