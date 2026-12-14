@@ -323,7 +323,7 @@ def detect_anomalies(
                     finding.update(baseline_metadata)
                     if group_by is not None:
                         finding.update({"group_by": group_by, "group": group_value})
-                    anomalies.append(finding)
+                    anomalies.append(_annotate_anomaly(finding))
 
             total_history = [item["total"] for item in history]
             total_median = median(total_history)
@@ -342,7 +342,7 @@ def detect_anomalies(
                 finding.update(baseline_metadata)
                 if group_by is not None:
                     finding.update({"group_by": group_by, "group": group_value})
-                anomalies.append(finding)
+                anomalies.append(_annotate_anomaly(finding))
 
     return sorted(
         anomalies,
