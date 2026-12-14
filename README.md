@@ -8,6 +8,8 @@ LogScope is a streaming log analysis and diagnostics tool for developers and ope
 - TXT, LOG, JSON, and JSONL input
 - Filter by severity, text, and regular expression
 - Basic statistics: total entries, severity counts, and frequent messages
+- Time-bucket analysis by minute, hour, or day
+- Separate JSON export for summary and timeline data
 - CLI output designed for terminal use
 - Extensible parser architecture
 
@@ -30,9 +32,16 @@ uv run logscope analyze path\to\application.jsonl --level ERROR
 uv run logscope analyze path\to\application.log --contains "connection refused"
 uv run logscope analyze path\to\application.log --regex "timeout|unavailable"
 uv run logscope analyze path\to\application.log --json report.json
+uv run logscope analyze path\to\application.log --timeline-json timeline.json --interval hour
 ```
 
 Supported severity names are TRACE, DEBUG, INFO, WARNING, WARN, ERROR, and CRITICAL. Unrecognized text-log lines are retained as entries with an UNKNOWN level rather than discarded.
+
+## Timeline analysis
+
+Timeline output groups timestamped records into minute, hour, or day buckets. Each bucket includes the total number of events and a severity breakdown. Timestamps with timezone offsets are normalized to UTC; records with missing or invalid timestamps are excluded from the timeline but remain included in the overall summary.
+
+Timeline generation performs a second streaming pass over the source file when requested. It does not retain individual log records in memory.
 
 ## Input formats
 
@@ -52,7 +61,7 @@ uv run ruff format --check .
 
 ## Current scope
 
-This initial release focuses on reliable streaming ingestion, filtering, and summary reporting. Timeline charts, grouped exception fingerprints, desktop UI, and Windows packaging are planned for subsequent milestones.
+This release focuses on streaming ingestion, filtering, summary reporting, and timeline statistics. Grouped exception fingerprints, desktop UI, and Windows packaging are planned for subsequent milestones.
 
 ## License
 
