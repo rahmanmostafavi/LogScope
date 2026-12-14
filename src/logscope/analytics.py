@@ -12,9 +12,7 @@ _INTERVAL_FORMATS = {
 }
 
 
-def build_timeline(
-    entries: Iterable[LogEntry], *, interval: str = "hour"
-) -> list[dict[str, Any]]:
+def build_timeline(entries: Iterable[LogEntry], *, interval: str = "hour") -> list[dict[str, Any]]:
     """Aggregate entries into time buckets without retaining individual log records."""
     if interval not in _INTERVAL_FORMATS:
         choices = ", ".join(_INTERVAL_FORMATS)
