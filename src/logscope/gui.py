@@ -285,7 +285,9 @@ class LogScopeWindow(QMainWindow):
             self.export_summary_html_button,
             self.export_timeline_csv_button,
             self.export_timeline_html_button,
-            self.export_groups_button,
+            self.export_groups_json_button,
+            self.export_groups_csv_button,
+            self.export_groups_html_button,
         ):
             button.setEnabled(enabled)
 
