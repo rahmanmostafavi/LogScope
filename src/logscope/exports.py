@@ -194,8 +194,13 @@ def export_anomalies_html(
     )
     Path(path).write_text(_document("LogScope Anomaly Report", body), encoding="utf-8")
 
+
 def export_incidents_json(
-    incidents: list[dict[str, Any]], path: str | Path, *, source: str = "", interval: str = "hour"
+    incidents: list[dict[str, Any]],
+    path: str | Path,
+    *,
+    source: str = "",
+    interval: str = "hour",
 ) -> None:
     import json
 
@@ -237,7 +242,8 @@ def export_incidents_html(
         f"<p>Interval: {html.escape(interval)}; incidents: {len(incidents)}</p>"
         "<table><tr><th>Incident</th><th>Start</th><th>End</th>"
         "<th>Signals</th><th>Score</th><th>Severity</th><th>Anomaly types</th>"
-        f"<th>Groups</th><th>Summary</th><th>Interpretation</th></tr>{''.join(rows)}</table>"
+        f"<th>Groups</th><th>Summary</th><th>Interpretation</th></tr>"
+        f"{''.join(rows)}</table>"
     )
     Path(path).write_text(_document("LogScope Incident Report", body), encoding="utf-8")
 
