@@ -21,6 +21,7 @@ def sample_summary():
         last_timestamp="2026-01-01T11:00:00",
     )
 
+
 def test_export_summary_csv(tmp_path):
     path = tmp_path / "summary.csv"
     export_summary_csv(sample_summary(), path)
@@ -28,6 +29,7 @@ def test_export_summary_csv(tmp_path):
         rows = list(csv.reader(stream))
     assert rows[0] == ["section", "item", "count"]
     assert ["summary", "total_entries", "3"] in rows
+
 
 def test_export_timeline_csv_includes_all_levels(tmp_path):
     path = tmp_path / "timeline.csv"
@@ -40,6 +42,7 @@ def test_export_timeline_csv_includes_all_levels(tmp_path):
         rows = list(csv.reader(stream))
     assert rows[0] == ["timestamp", "total", "ERROR", "INFO"]
     assert rows[2] == ["2026-01-01T11", "1", "0", "1"]
+
 
 def test_html_exports_escape_untrusted_content(tmp_path):
     summary_path = tmp_path / "summary.html"
@@ -56,6 +59,7 @@ def test_html_exports_escape_untrusted_content(tmp_path):
     assert "&lt;script&gt;" in summary_html
     assert "&lt;bad&gt;" in timeline_html
     assert "&lt;source&gt;" in timeline_html
+
 
 def test_error_group_exports_include_details_and_escape_html(tmp_path):
     groups = [
