@@ -72,8 +72,6 @@ def test_analysis_worker_returns_filtered_entries_and_analytics(tmp_path):
     assert len(groups) == 1
     assert groups[0]["count"] == 2
 
-
-
 def test_timeline_chart_accepts_buckets():
     _app()
     chart = TimelineChart()
