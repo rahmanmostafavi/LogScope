@@ -26,6 +26,8 @@ from PySide6.QtWidgets import (
 from logscope.analytics import build_error_groups, build_timeline
 from logscope.engine import analyze, filter_entries
 from logscope.exports import (
+    export_error_groups_csv,
+    export_error_groups_html,
     export_summary_csv,
     export_summary_html,
     export_timeline_csv,
@@ -214,8 +216,12 @@ class LogScopeWindow(QMainWindow):
         self.export_timeline_csv_button.clicked.connect(lambda: self._export_timeline("csv"))
         self.export_timeline_html_button = QPushButton("Timeline HTML")
         self.export_timeline_html_button.clicked.connect(lambda: self._export_timeline("html"))
-        self.export_groups_button = QPushButton("Error Groups JSON")
-        self.export_groups_button.clicked.connect(self._export_groups)
+        self.export_groups_json_button = QPushButton("Error Groups JSON")
+        self.export_groups_json_button.clicked.connect(lambda: self._export_groups("json"))
+        self.export_groups_csv_button = QPushButton("Error Groups CSV")
+        self.export_groups_csv_button.clicked.connect(lambda: self._export_groups("csv"))
+        self.export_groups_html_button = QPushButton("Error Groups HTML")
+        self.export_groups_html_button.clicked.connect(lambda: self._export_groups("html"))
         for button in (
             self.run_button,
             self.clear_button,
@@ -223,7 +229,9 @@ class LogScopeWindow(QMainWindow):
             self.export_summary_html_button,
             self.export_timeline_csv_button,
             self.export_timeline_html_button,
-            self.export_groups_button,
+            self.export_groups_json_button,
+            self.export_groups_csv_button,
+            self.export_groups_html_button,
         ):
             actions.addWidget(button)
         layout.addLayout(actions)
@@ -431,22 +439,35 @@ class LogScopeWindow(QMainWindow):
         except OSError as exc:
             self._show_error(str(exc))
 
-    def _export_groups(self) -> None:
+    def _export_groups(self, file_type: str) -> None:
         if not self._groups:
             QMessageBox.information(self, "LogScope", "No recurring error groups are available.")
             return
-        path = self._save_path("Export error groups", "JSON files (*.json)")
+        extension = file_type
+        path = self._save_path(
+            "Export error groups",
+            f"{extension.upper()} files (*.{extension})",
+        )
         if path is None:
             return
         try:
-            payload = {
-                "source": self._summary.source if self._summary else "",
-                "groups": self._groups,
-            }
-            path.write_text(
-                json.dumps(payload, ensure_ascii=False, indent=2),
-                encoding="utf-8",
-            )
+            if file_type == "json":
+                payload = {
+                    "source": self._summary.source if self._summary else "",
+                    "groups": self._groups,
+                }
+                path.write_text(
+                    json.dumps(payload, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
+            elif file_type == "csv":
+                export_error_groups_csv(self._groups, path)
+            else:
+                export_error_groups_html(
+                    self._groups,
+                    path,
+                    source=self._summary.source if self._summary else "",
+                )
             self.status_label.setText(f"Error groups report saved: {path}")
         except OSError as exc:
             self._show_error(str(exc))
