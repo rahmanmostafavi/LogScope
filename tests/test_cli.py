@@ -172,3 +172,35 @@ def test_analyze_cli_rejects_invalid_date_range(tmp_path):
 
     assert result.exit_code == 2
     assert "--since must be earlier" in result.output
+
+
+
+def test_analyze_cli_exports_recurring_error_groups_as_csv_and_html(tmp_path):
+    log_file = tmp_path / "application.log"
+    log_file.write_text(
+        "2026-01-01T10:00:00 ERROR database request 123 failed\\n"
+        "2026-01-01T10:05:00 CRITICAL database request 456 failed\\n",
+        encoding="utf-8",
+    )
+    csv_output = tmp_path / "groups.csv"
+    html_output = tmp_path / "groups.html"
+
+    result = runner.invoke(
+        app,
+        [
+            "analyze",
+            str(log_file),
+            "--groups-csv",
+            str(csv_output),
+            "--groups-html",
+            str(html_output),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "Error groups CSV written:" in result.output
+    assert "Error groups HTML written:" in result.output
+    assert csv_output.exists()
+    assert html_output.exists()
+    assert "database request 123 failed" in csv_output.read_text(encoding="utf-8-sig")
+    assert "LogScope Recurring Errors" in html_output.read_text(encoding="utf-8")
