@@ -2,7 +2,8 @@ import hashlib
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from statistics import median
 from typing import Any
 
 from logscope.models import LogEntry
@@ -12,12 +13,49 @@ _INTERVAL_FORMATS = {
     "hour": ("hour", "%Y-%m-%dT%H"),
     "day": ("day", "%Y-%m-%d"),
 }
+_INTERVAL_DELTAS = {
+    "minute": timedelta(minutes=1),
+    "hour": timedelta(hours=1),
+    "day": timedelta(days=1),
+}
 _UUID_PATTERN = re.compile(
-    r"\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b",
+    r"\\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\b",
     re.IGNORECASE,
 )
-_HEX_PATTERN = re.compile(r"\b0x[0-9a-f]+\b", re.IGNORECASE)
-_NUMBER_PATTERN = re.compile(r"\b\d+\b")
+_HEX_PATTERN = re.compile(r"\\b0x[0-9a-f]+\\b", re.IGNORECASE)
+_NUMBER_PATTERN = re.compile(r"\\b\\d+\\b")
+
+
+def _normalize_error_message(message: str) -> str:
+    """Replace common volatile tokens so equivalent messages share a fingerprint."""
+    normalized = message.strip().casefold()
+    normalized = _UUID_PATTERN.sub("<uuid>", normalized)
+    normalized = _HEX_PATTERN.sub("<hex>", normalized)
+    normalized = _NUMBER_PATTERN.sub("<n>", normalized)
+    return " ".join(normalized.split())
+
+
+def _fingerprint(message: str) -> str:
+    normalized = _normalize_error_message(message)
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
+
+
+def _parse_utc_timestamp(value: str) -> datetime | None:
+    try:
+        timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if timestamp.tzinfo is not None:
+        timestamp = timestamp.astimezone(UTC).replace(tzinfo=None)
+    return timestamp
+
+
+def _bucket_start(timestamp: datetime, interval: str) -> datetime:
+    if interval == "minute":
+        return timestamp.replace(second=0, microsecond=0)
+    if interval == "hour":
+        return timestamp.replace(minute=0, second=0, microsecond=0)
+    return timestamp.replace(hour=0, minute=0, second=0, microsecond=0)
 
 
 def build_timeline(entries: Iterable[LogEntry], *, interval: str = "hour") -> list[dict[str, Any]]:
@@ -26,21 +64,17 @@ def build_timeline(entries: Iterable[LogEntry], *, interval: str = "hour") -> li
         choices = ", ".join(_INTERVAL_FORMATS)
         raise ValueError(f"Unsupported interval {interval!r}. Choose from: {choices}.")
 
-    unit, timestamp_format = _INTERVAL_FORMATS[interval]
+    _, timestamp_format = _INTERVAL_FORMATS[interval]
     totals: Counter[str] = Counter()
     levels: dict[str, Counter[str]] = defaultdict(Counter)
 
     for entry in entries:
         if not entry.timestamp:
             continue
-        try:
-            timestamp = datetime.fromisoformat(entry.timestamp.replace("Z", "+00:00"))
-        except ValueError:
+        timestamp = _parse_utc_timestamp(entry.timestamp)
+        if timestamp is None:
             continue
-
-        if timestamp.tzinfo is not None:
-            timestamp = timestamp.astimezone(UTC)
-        bucket = timestamp.strftime(timestamp_format)
+        bucket = _bucket_start(timestamp, interval).strftime(timestamp_format)
         totals[bucket] += 1
         levels[bucket][entry.level] += 1
 
@@ -52,15 +86,6 @@ def build_timeline(entries: Iterable[LogEntry], *, interval: str = "hour") -> li
         }
         for bucket in sorted(totals)
     ]
-
-
-def _normalize_error_message(message: str) -> str:
-    """Replace common volatile tokens so equivalent errors share a fingerprint."""
-    normalized = message.strip().casefold()
-    normalized = _UUID_PATTERN.sub("<uuid>", normalized)
-    normalized = _HEX_PATTERN.sub("<hex>", normalized)
-    normalized = _NUMBER_PATTERN.sub("<n>", normalized)
-    return " ".join(normalized.split())
 
 
 def build_error_groups(entries: Iterable[LogEntry], *, limit: int = 20) -> list[dict[str, Any]]:
@@ -75,7 +100,7 @@ def build_error_groups(entries: Iterable[LogEntry], *, limit: int = 20) -> list[
         normalized = _normalize_error_message(entry.message)
         if not normalized:
             continue
-        fingerprint = hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
+        fingerprint = _fingerprint(entry.message)
         group = groups.get(fingerprint)
         if group is None:
             group = {
@@ -110,3 +135,153 @@ def build_error_groups(entries: Iterable[LogEntry], *, limit: int = 20) -> list[
         }
         for group in ordered[:limit]
     ]
+
+
+def detect_anomalies(
+    entries: Iterable[LogEntry],
+    *,
+    interval: str = "hour",
+    baseline_buckets: int = 5,
+    sensitivity: float = 3.0,
+    minimum_count: int = 3,
+    drop_ratio: float = 0.5,
+    minimum_baseline_events: int = 5,
+) -> list[dict[str, Any]]:
+    """Detect spikes and drops against the immediately preceding time buckets.
+
+    At least three historical buckets are required. Empty buckets between the first
+    and last observed timestamps are included so event-volume drops are detectable.
+    """
+    if interval not in _INTERVAL_FORMATS:
+        raise ValueError("Interval must be one of: minute, hour, day.")
+    if baseline_buckets < 3:
+        raise ValueError("Baseline must contain at least 3 buckets.")
+    if sensitivity <= 0:
+        raise ValueError("Sensitivity must be greater than zero.")
+    if minimum_count < 1:
+        raise ValueError("Minimum count must be at least 1.")
+    if not 0 < drop_ratio < 1:
+        raise ValueError("Drop ratio must be between 0 and 1.")
+    if minimum_baseline_events < 1:
+        raise ValueError("Minimum baseline events must be at least 1.")
+
+    _, timestamp_format = _INTERVAL_FORMATS[interval]
+    delta = _INTERVAL_DELTAS[interval]
+    buckets: dict[datetime, dict[str, Any]] = {}
+    for entry in entries:
+        if not entry.timestamp:
+            continue
+        timestamp = _parse_utc_timestamp(entry.timestamp)
+        if timestamp is None:
+            continue
+        key = _bucket_start(timestamp, interval)
+        bucket = buckets.setdefault(key, {"total": 0, "errors": 0, "messages": Counter()})
+        bucket["total"] += 1
+        if entry.level in {"ERROR", "CRITICAL"}:
+            bucket["errors"] += 1
+        if entry.message.strip():
+            bucket["messages"][_fingerprint(entry.message)] += 1
+
+    if not buckets:
+        return []
+    first, last = min(buckets), max(buckets)
+    bucket_count = int((last - first) / delta) + 1
+    if bucket_count > 100_000:
+        raise ValueError("Anomaly analysis range exceeds 100,000 time buckets.")
+
+    timeline = []
+    current = first
+    while current <= last:
+        timeline.append(
+            (
+                current,
+                buckets.get(current, {"total": 0, "errors": 0, "messages": Counter()}),
+            )
+        )
+        current += delta
+
+    anomalies: list[dict[str, Any]] = []
+    for index in range(baseline_buckets, len(timeline)):
+        timestamp, current_bucket = timeline[index]
+        history = [item[1] for item in timeline[index - baseline_buckets : index]]
+        label = timestamp.strftime(timestamp_format)
+
+        error_history = [item["errors"] for item in history]
+        error_median = median(error_history)
+        error_mad = median(abs(value - error_median) for value in error_history)
+        error_scale = max(1.0, 1.4826 * error_mad, error_median * 0.5)
+        error_threshold = max(
+            minimum_count,
+            int(error_median + sensitivity * error_scale + 0.999),
+            int(error_median * 2 + 0.999),
+        )
+        if current_bucket["errors"] >= error_threshold:
+            anomalies.append(
+                {
+                    "timestamp": label,
+                    "type": "error_spike",
+                    "metric": "error_count",
+                    "observed": current_bucket["errors"],
+                    "baseline_median": error_median,
+                    "threshold": error_threshold,
+                    "message": None,
+                }
+            )
+
+        message_keys = set(current_bucket["messages"])
+        for item in history:
+            message_keys.update(item["messages"])
+        for fingerprint in sorted(message_keys):
+            message_history = [item["messages"].get(fingerprint, 0) for item in history]
+            message_median = median(message_history)
+            message_mad = median(abs(value - message_median) for value in message_history)
+            scale = max(1.0, 1.4826 * message_mad, message_median * 0.5)
+            threshold = max(
+                minimum_count,
+                int(message_median + sensitivity * scale + 0.999),
+                int(message_median * 2 + 0.999),
+            )
+            observed = current_bucket["messages"].get(fingerprint, 0)
+            if observed >= threshold:
+                sample = next(
+                    (
+                        entry.message
+                        for entry in entries_snapshot
+                        if _fingerprint(entry.message) == fingerprint
+                    ),
+                    fingerprint,
+                )
+                anomalies.append(
+                    {
+                        "timestamp": label,
+                        "type": "message_spike",
+                        "metric": "message_count",
+                        "observed": observed,
+                        "baseline_median": message_median,
+                        "threshold": threshold,
+                        "message": sample,
+                    }
+                )
+
+        total_history = [item["total"] for item in history]
+        total_median = median(total_history)
+        if (
+            total_median >= minimum_baseline_events
+            and current_bucket["total"] <= total_median * (1 - drop_ratio)
+        ):
+            anomalies.append(
+                {
+                    "timestamp": label,
+                    "type": "event_drop",
+                    "metric": "event_count",
+                    "observed": current_bucket["total"],
+                    "baseline_median": total_median,
+                    "threshold": total_median * (1 - drop_ratio),
+                    "message": None,
+                }
+            )
+
+    return sorted(
+        anomalies,
+        key=lambda item: (item["timestamp"], item["type"], item["message"] or ""),
+    )
