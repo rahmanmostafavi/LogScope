@@ -34,6 +34,8 @@ from logscope.exports import (
     export_error_groups_html,
     export_incidents_html,
     export_incidents_json,
+    export_root_cause_html,
+    export_root_cause_json,
     export_summary_csv,
     export_summary_html,
     export_timeline_csv,
@@ -41,6 +43,7 @@ from logscope.exports import (
 )
 from logscope.incidents import correlate_incidents
 from logscope.parsers import iter_entries
+from logscope.root_cause import analyze_root_causes
 
 _MAX_DISPLAY_ROWS = 5000
 
@@ -165,6 +168,9 @@ class AnalysisWorker(QThread):
                 seasonal_cycles=self.seasonal_cycles,
             )
             incidents = correlate_incidents(anomalies, interval=self.interval)
+            incidents = analyze_root_causes(
+                incidents, self._entries(), interval=self.interval, lookback_buckets=2
+            )
             self.completed.emit(
                 summary, rows, summary.total_entries, timeline, groups, anomalies, incidents
             )
@@ -260,6 +266,10 @@ class LogScopeWindow(QMainWindow):
         self.export_incidents_json_button.clicked.connect(lambda: self._export_incidents("json"))
         self.export_incidents_html_button = QPushButton("Incidents HTML")
         self.export_incidents_html_button.clicked.connect(lambda: self._export_incidents("html"))
+        self.export_root_cause_json_button = QPushButton("Root Cause JSON")
+        self.export_root_cause_json_button.clicked.connect(lambda: self._export_root_cause("json"))
+        self.export_root_cause_html_button = QPushButton("Root Cause HTML")
+        self.export_root_cause_html_button.clicked.connect(lambda: self._export_root_cause("html"))
         for button in (
             self.run_button,
             self.clear_button,
@@ -274,6 +284,8 @@ class LogScopeWindow(QMainWindow):
             self.export_anomalies_html_button,
             self.export_incidents_json_button,
             self.export_incidents_html_button,
+            self.export_root_cause_json_button,
+            self.export_root_cause_html_button,
         ):
             actions.addWidget(button)
         layout.addLayout(actions)
@@ -314,6 +326,9 @@ class LogScopeWindow(QMainWindow):
         self.incidents_table = self._create_table(
             ["Incident", "Start", "End", "Signals", "Score", "Severity", "Anomaly types", "Summary"]
         )
+        self.root_cause_table = self._create_table(
+            ["Incident", "Status", "Position", "Evidence score", "First seen", "Count", "Levels", "Message", "Evidence"]
+        )
         self.timeline_chart = TimelineChart()
         timeline_page = QWidget()
         timeline_layout = QVBoxLayout(timeline_page)
@@ -324,6 +339,7 @@ class LogScopeWindow(QMainWindow):
         self.tabs.addTab(self.groups_table, "Recurring errors")
         self.tabs.addTab(self.anomalies_table, "Anomalies")
         self.tabs.addTab(self.incidents_table, "Incidents")
+        self.tabs.addTab(self.root_cause_table, "Root cause")
         layout.addWidget(self.tabs, 1)
 
         self.status_label = QLabel("Ready")
@@ -482,6 +498,27 @@ class LogScopeWindow(QMainWindow):
             for column, value in enumerate(values):
                 self.incidents_table.setItem(row, column, QTableWidgetItem(value))
 
+        root_cause_rows = [
+            (incident, candidate)
+            for incident in incidents
+            for candidate in incident.get("root_cause_candidates", [])
+        ]
+        self.root_cause_table.setRowCount(len(root_cause_rows))
+        for row, (incident, candidate) in enumerate(root_cause_rows):
+            values = (
+                incident["incident_id"],
+                incident.get("root_cause_status", ""),
+                candidate["temporal_position"],
+                str(candidate["evidence_score"]),
+                candidate["first_timestamp"],
+                str(candidate["count"]),
+                ", ".join(f"{key}: {value}" for key, value in candidate["level_counts"].items()),
+                candidate["message"],
+                " ".join(candidate["evidence"]),
+            )
+            for column, value in enumerate(values):
+                self.root_cause_table.setItem(row, column, QTableWidgetItem(value))
+
         levels = ", ".join(f"{key}: {value}" for key, value in summary.level_counts.items())
         displayed = min(total, _MAX_DISPLAY_ROWS)
         self.summary_label.setText(
@@ -599,6 +636,26 @@ class LogScopeWindow(QMainWindow):
             else:
                 export_anomalies_html(self._anomalies, path, source=source)
             self.status_label.setText(f"Anomaly report saved: {path}")
+        except OSError as exc:
+            self._show_error(str(exc))
+
+    def _export_root_cause(self, file_type: str) -> None:
+        if not self._incidents:
+            QMessageBox.information(self, "LogScope", "No root-cause analysis is available.")
+            return
+        path = self._save_path(
+            "Export root-cause evidence",
+            f"{file_type.upper()} files (*.{file_type})",
+        )
+        if path is None:
+            return
+        try:
+            source = self._summary.source if self._summary else ""
+            if file_type == "json":
+                export_root_cause_json(self._incidents, path, source=source)
+            else:
+                export_root_cause_html(self._incidents, path, source=source)
+            self.status_label.setText(f"Root-cause report saved: {path}")
         except OSError as exc:
             self._show_error(str(exc))
 
