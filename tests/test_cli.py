@@ -304,6 +304,7 @@ def test_analyze_cli_enables_seasonal_anomaly_detection(tmp_path):
         encoding="utf-8",
     )
     output = tmp_path / "seasonal-anomalies.json"
+    html_output = tmp_path / "seasonal-anomalies.html"
 
     result = runner.invoke(
         app,
@@ -312,6 +313,8 @@ def test_analyze_cli_enables_seasonal_anomaly_detection(tmp_path):
             str(log_file),
             "--anomalies-json",
             str(output),
+            "--anomalies-html",
+            str(html_output),
             "--interval",
             "hour",
             "--anomaly-seasonal",
@@ -325,3 +328,7 @@ def test_analyze_cli_enables_seasonal_anomaly_detection(tmp_path):
     assert report["anomaly_count"] >= 1
     assert {item["timestamp"] for item in report["anomalies"]} == {"2026-01-04T10"}
     assert all(item["baseline_mode"] == "seasonal" for item in report["anomalies"])
+    html_report = html_output.read_text(encoding="utf-8")
+    assert "<th>Baseline mode</th>" in html_report
+    assert "<th>Baseline samples</th>" in html_report
+    assert "seasonal" in html_report
