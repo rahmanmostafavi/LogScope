@@ -17,6 +17,8 @@ LogScope is a streaming log analysis and diagnostics tool for developers and ope
 - Statistical anomaly detection for error spikes, repeated-message spikes, and event-volume drops
 - Independent anomaly baselines by structured fields such as service, host, or logger
 - Anomaly findings in the desktop interface and JSON/HTML reports
+- Temporal correlation of nearby anomaly signals into prioritized incident groups
+- Incident summaries in the desktop interface and JSON/HTML reports
 - CLI output designed for terminal use
 - PySide6 desktop interface with background analysis worker
 - Extensible parser architecture
@@ -89,6 +91,11 @@ The detector reports:
 Configure the rolling baseline and spike sensitivity with `--baseline-buckets` (minimum 3, default 5), `--sensitivity` (default 3.0), and `--minimum-anomaly-count` (default 3). The existing `--interval` option controls minute, hour, or day buckets. For recurring traffic patterns, enable `--anomaly-seasonal`: minute buckets are compared with the same minute of prior days, hourly buckets with the same hour of prior days, and daily buckets with the same weekday of prior weeks. Seasonal analysis requires at least three complete prior cycles; configure the number with `--anomaly-seasonal-cycles` (minimum 3, default 3). Without this flag, the existing rolling baseline remains unchanged. Each finding records its baseline mode and sample count, plus an impact score from 50 to 100, a severity label (medium, high, or critical), and a plain-language explanation comparing the observed value, historical median, and detection threshold. For upward spikes, the score increases with the amount by which the observation exceeds the threshold; for event drops, it increases with the relative drop from the baseline. Scores are heuristic prioritization aids, not probabilities or predictions. Missing buckets between the first and last valid timestamps are treated as zero activity. Analysis is limited to 100,000 buckets to prevent accidental excessive ranges. For structured JSON/JSONL logs, use `--anomaly-group-by service` (or another field name such as `host` or `logger`) to calculate separate baselines for each field value. Findings include the selected field and group value; records without that field are evaluated together in a `(missing)` group. Grouped analysis retains aggregate counters rather than raw records.
 
 Anomaly detection is heuristic, not a diagnosis of root cause. It requires sufficient timestamped history, and its results should be reviewed in the context of normal workload patterns. The desktop interface displays findings in the Anomalies tab and provides JSON/HTML export.
+
+
+## Incident correlation
+
+Use `--incidents-json` and/or `--incidents-html` to group anomaly findings that occur in the same or nearby time buckets. The default `--incident-window 1` allows signals within one interval of the incident's first signal; set it to `0` to group only signals in the same bucket. Incident reports include a stable report-local ID, time range, signal count, anomaly types, optional structured groups, and a prioritization score. The incident score starts from the strongest signal and adds a small corroboration increment for additional signals, capped at 100. This is a triage heuristic, not a probability. Correlation is temporal only: it does not prove causation or identify a root cause. The desktop interface includes an Incidents tab and JSON/HTML export.
 
 ## Input formats
 
