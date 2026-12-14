@@ -7,6 +7,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
+from logscope.analytics import build_timeline
 from logscope.engine import analyze, filter_entries
 from logscope.parsers import iter_entries
 
@@ -25,11 +26,28 @@ def analyze_file(
     json_output: Annotated[
         Path | None, typer.Option("--json", help="Write summary JSON to this path.")
     ] = None,
+    timeline_output: Annotated[
+        Path | None, typer.Option("--timeline-json", help="Write time-bucket statistics to JSON.")
+    ] = None,
+    interval: Annotated[
+        str, typer.Option("--interval", help="Timeline bucket: minute, hour, or day.")
+    ] = "hour",
 ) -> None:
-    """Analyze a log file and optionally filter the records included in the summary."""
+    """Analyze a log file and optionally export summary and timeline reports."""
     try:
-        entries = filter_entries(iter_entries(path), level=level, contains=contains, regex=regex)
-        summary = analyze(path, entries)
+        if timeline_output and interval not in {"minute", "hour", "day"}:
+            raise ValueError("Interval must be one of: minute, hour, day.")
+
+        summary = analyze(
+            path,
+            filter_entries(iter_entries(path), level=level, contains=contains, regex=regex),
+        )
+        timeline = None
+        if timeline_output:
+            timeline = build_timeline(
+                filter_entries(iter_entries(path), level=level, contains=contains, regex=regex),
+                interval=interval,
+            )
     except (OSError, ValueError, json.JSONDecodeError, re.error) as exc:
         console.print(f"[red]Analysis failed:[/red] {exc}")
         raise typer.Exit(code=2) from exc
@@ -56,6 +74,17 @@ def analyze_file(
             encoding="utf-8",
         )
         console.print(f"[green]JSON report written:[/green] {json_output}")
+
+    if timeline_output and timeline is not None:
+        timeline_output.write_text(
+            json.dumps(
+                {"source": str(path), "interval": interval, "buckets": timeline},
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        console.print(f"[green]Timeline report written:[/green] {timeline_output}")
 
 
 if __name__ == "__main__":
