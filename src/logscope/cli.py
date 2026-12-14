@@ -12,6 +12,8 @@ from logscope.engine import analyze, filter_entries
 from logscope.exports import (
     export_summary_csv,
     export_summary_html,
+    export_error_groups_csv,
+    export_error_groups_html,
     export_timeline_csv,
     export_timeline_html,
 )
@@ -92,6 +94,12 @@ def analyze_file(
     groups_json: Annotated[
         Path | None, typer.Option("--groups-json", help="Write recurring error groups as JSON.")
     ] = None,
+    groups_csv: Annotated[
+        Path | None, typer.Option("--groups-csv", help="Write recurring error groups as CSV.")
+    ] = None,
+    groups_html: Annotated[
+        Path | None, typer.Option("--groups-html", help="Write recurring error groups as HTML.")
+    ] = None,
 ) -> None:
     """Analyze a log file and optionally export summary and timeline reports."""
     timeline_requested = any((timeline_output, timeline_csv, timeline_html))
@@ -104,7 +112,7 @@ def analyze_file(
             _filtered_entries(path, level, contains, regex, since, until),
         )
         error_groups = None
-        if groups_json:
+        if any((groups_json, groups_csv, groups_html)):
             error_groups = build_error_groups(
                 _filtered_entries(path, level, contains, regex, since, until)
             )
@@ -149,16 +157,23 @@ def analyze_file(
         export_summary_html(summary, html_output)
         console.print(f"[green]HTML report written:[/green] {html_output}")
 
-    if groups_json and error_groups is not None:
-        groups_json.write_text(
-            json.dumps(
-                {"source": str(path), "groups": error_groups},
-                ensure_ascii=False,
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
-        console.print(f"[green]Error groups JSON written:[/green] {groups_json}")
+    if error_groups is not None:
+        if groups_json:
+            groups_json.write_text(
+                json.dumps(
+                    {"source": str(path), "groups": error_groups},
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            console.print(f"[green]Error groups JSON written:[/green] {groups_json}")
+        if groups_csv:
+            export_error_groups_csv(error_groups, groups_csv)
+            console.print(f"[green]Error groups CSV written:[/green] {groups_csv}")
+        if groups_html:
+            export_error_groups_html(error_groups, groups_html, source=str(path))
+            console.print(f"[green]Error groups HTML written:[/green] {groups_html}")
         if error_groups:
             groups_table = Table(title="Recurring errors")
             groups_table.add_column("Count", justify="right")
