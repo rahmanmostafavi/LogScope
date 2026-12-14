@@ -1,6 +1,6 @@
 from collections import Counter, defaultdict
 from collections.abc import Iterable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from logscope.models import LogEntry
@@ -33,7 +33,7 @@ def build_timeline(
             continue
 
         if timestamp.tzinfo is not None:
-            timestamp = timestamp.astimezone(timezone.utc)
+            timestamp = timestamp.astimezone(UTC)
         bucket = timestamp.strftime(timestamp_format)
         totals[bucket] += 1
         levels[bucket][entry.level] += 1
