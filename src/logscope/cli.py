@@ -357,14 +357,10 @@ def analyze_file(
             export_incidents_html(incidents, incidents_html, source=str(path), interval=interval)
             console.print(f"[green]Incident HTML written:[/green] {incidents_html}")
         if root_cause_json:
-            export_root_cause_json(
-                incidents, root_cause_json, source=str(path), interval=interval
-            )
+            export_root_cause_json(incidents, root_cause_json, source=str(path), interval=interval)
             console.print(f"[green]Root-cause JSON written:[/green] {root_cause_json}")
         if root_cause_html:
-            export_root_cause_html(
-                incidents, root_cause_html, source=str(path), interval=interval
-            )
+            export_root_cause_html(incidents, root_cause_html, source=str(path), interval=interval)
             console.print(f"[green]Root-cause HTML written:[/green] {root_cause_html}")
 
     if timeline is not None:
