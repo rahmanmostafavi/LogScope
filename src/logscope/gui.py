@@ -302,6 +302,8 @@ class LogScopeWindow(QMainWindow):
             self.export_groups_json_button,
             self.export_groups_csv_button,
             self.export_groups_html_button,
+            self.export_anomalies_json_button,
+            self.export_anomalies_html_button,
         ):
             button.setEnabled(enabled)
 
