@@ -132,6 +132,13 @@ def analyze_file(
             help="Minimum count required for spike alerts.",
         ),
     ] = 3,
+    anomaly_group_by: Annotated[
+        str | None,
+        typer.Option(
+            "--anomaly-group-by",
+            help="Calculate independent anomaly baselines using a JSON field, e.g. service or host.",
+        ),
+    ] = None,
 ) -> None:
     """Analyze a log file and optionally export summary and timeline reports."""
     timeline_requested = any((timeline_output, timeline_csv, timeline_html))
@@ -157,6 +164,7 @@ def analyze_file(
                 baseline_buckets=baseline_buckets,
                 sensitivity=sensitivity,
                 minimum_count=minimum_anomaly_count,
+                group_by=anomaly_group_by,
             )
         timeline = None
         if timeline_requested:
@@ -237,6 +245,8 @@ def analyze_file(
             anomaly_table.add_column("Type")
             anomaly_table.add_column("Observed", justify="right")
             anomaly_table.add_column("Baseline", justify="right")
+            if anomaly_group_by:
+                anomaly_table.add_column(anomaly_group_by)
             anomaly_table.add_column("Message")
             for item in anomalies:
                 anomaly_table.add_row(
@@ -244,6 +254,7 @@ def analyze_file(
                     item["type"],
                     str(item["observed"]),
                     str(item["baseline_median"]),
+                    *([item.get("group", "")] if anomaly_group_by else []),
                     (item["message"] or "")[:100],
                 )
             console.print(anomaly_table)
