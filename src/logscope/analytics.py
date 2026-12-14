@@ -137,6 +137,7 @@ def build_error_groups(entries: Iterable[LogEntry], *, limit: int = 20) -> list[
     ]
 
 
+
 def detect_anomalies(
     entries: Iterable[LogEntry],
     *,
@@ -146,11 +147,13 @@ def detect_anomalies(
     minimum_count: int = 3,
     drop_ratio: float = 0.5,
     minimum_baseline_events: int = 5,
+    group_by: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Detect spikes and drops against the immediately preceding time buckets.
+    """Detect anomalies globally or against independent per-field baselines.
 
-    At least three historical buckets are required. Empty buckets between the first
-    and last observed timestamps are included so event-volume drops are detectable.
+    When group_by is set, its value is read from LogEntry.fields.
+    Missing values share a dedicated (missing) group. Only aggregate
+    counters are retained, so memory use does not scale with raw log volume.
     """
     if interval not in _INTERVAL_FORMATS:
         raise ValueError("Interval must be one of: minute, hour, day.")
@@ -164,19 +167,35 @@ def detect_anomalies(
         raise ValueError("Drop ratio must be between 0 and 1.")
     if minimum_baseline_events < 1:
         raise ValueError("Minimum baseline events must be at least 1.")
+    if group_by is not None and not group_by.strip():
+        raise ValueError("Group-by field must not be empty.")
 
     _, timestamp_format = _INTERVAL_FORMATS[interval]
     delta = _INTERVAL_DELTAS[interval]
+    grouped_buckets: dict[str, dict[datetime, dict[str, Any]]] = {}
     message_samples: dict[str, str] = {}
-    buckets: dict[datetime, dict[str, Any]] = {}
+
     for entry in entries:
         if not entry.timestamp:
             continue
         timestamp = _parse_utc_timestamp(entry.timestamp)
         if timestamp is None:
             continue
+
+        group_value = "(all)"
+        if group_by is not None:
+            raw_value = entry.fields.get(group_by)
+            group_value = (
+                "(missing)"
+                if raw_value is None or str(raw_value).strip() == ""
+                else str(raw_value)
+            )
+
+        buckets = grouped_buckets.setdefault(group_value, {})
         key = _bucket_start(timestamp, interval)
-        bucket = buckets.setdefault(key, {"total": 0, "errors": 0, "messages": Counter()})
+        bucket = buckets.setdefault(
+            key, {"total": 0, "errors": 0, "messages": Counter()}
+        )
         bucket["total"] += 1
         if entry.level in {"ERROR", "CRITICAL"}:
             bucket["errors"] += 1
@@ -185,42 +204,42 @@ def detect_anomalies(
             bucket["messages"][fingerprint] += 1
             message_samples.setdefault(fingerprint, entry.message)
 
-    if not buckets:
-        return []
-    first, last = min(buckets), max(buckets)
-    bucket_count = int((last - first) / delta) + 1
-    if bucket_count > 100_000:
-        raise ValueError("Anomaly analysis range exceeds 100,000 time buckets.")
-
-    timeline = []
-    current = first
-    while current <= last:
-        timeline.append(
-            (
-                current,
-                buckets.get(current, {"total": 0, "errors": 0, "messages": Counter()}),
-            )
-        )
-        current += delta
-
     anomalies: list[dict[str, Any]] = []
-    for index in range(baseline_buckets, len(timeline)):
-        timestamp, current_bucket = timeline[index]
-        history = [item[1] for item in timeline[index - baseline_buckets : index]]
-        label = timestamp.strftime(timestamp_format)
+    for group_value, buckets in grouped_buckets.items():
+        first, last = min(buckets), max(buckets)
+        bucket_count = int((last - first) / delta) + 1
+        if bucket_count > 100_000:
+            raise ValueError("Anomaly analysis range exceeds 100,000 time buckets.")
 
-        error_history = [item["errors"] for item in history]
-        error_median = median(error_history)
-        error_mad = median(abs(value - error_median) for value in error_history)
-        error_scale = max(1.0, 1.4826 * error_mad, error_median * 0.5)
-        error_threshold = max(
-            minimum_count,
-            int(error_median + sensitivity * error_scale + 0.999),
-            int(error_median * 2 + 0.999),
-        )
-        if current_bucket["errors"] >= error_threshold:
-            anomalies.append(
-                {
+        timeline = []
+        current = first
+        while current <= last:
+            timeline.append(
+                (
+                    current,
+                    buckets.get(
+                        current, {"total": 0, "errors": 0, "messages": Counter()}
+                    ),
+                )
+            )
+            current += delta
+
+        for index in range(baseline_buckets, len(timeline)):
+            timestamp, current_bucket = timeline[index]
+            history = [item[1] for item in timeline[index - baseline_buckets : index]]
+            label = timestamp.strftime(timestamp_format)
+
+            error_history = [item["errors"] for item in history]
+            error_median = median(error_history)
+            error_mad = median(abs(value - error_median) for value in error_history)
+            error_scale = max(1.0, 1.4826 * error_mad, error_median * 0.5)
+            error_threshold = max(
+                minimum_count,
+                int(error_median + sensitivity * error_scale + 0.999),
+                int(error_median * 2 + 0.999),
+            )
+            if current_bucket["errors"] >= error_threshold:
+                finding = {
                     "timestamp": label,
                     "type": "error_spike",
                     "metric": "error_count",
@@ -229,43 +248,48 @@ def detect_anomalies(
                     "threshold": error_threshold,
                     "message": None,
                 }
-            )
+                if group_by is not None:
+                    finding.update({"group_by": group_by, "group": group_value})
+                anomalies.append(finding)
 
-        message_keys = set(current_bucket["messages"])
-        for item in history:
-            message_keys.update(item["messages"])
-        for fingerprint in sorted(message_keys):
-            message_history = [item["messages"].get(fingerprint, 0) for item in history]
-            message_median = median(message_history)
-            message_mad = median(abs(value - message_median) for value in message_history)
-            scale = max(1.0, 1.4826 * message_mad, message_median * 0.5)
-            threshold = max(
-                minimum_count,
-                int(message_median + sensitivity * scale + 0.999),
-                int(message_median * 2 + 0.999),
-            )
-            observed = current_bucket["messages"].get(fingerprint, 0)
-            if observed >= threshold:
-                sample = message_samples.get(fingerprint, fingerprint)
-                anomalies.append(
-                    {
+            message_keys = set(current_bucket["messages"])
+            for item in history:
+                message_keys.update(item["messages"])
+            for fingerprint in sorted(message_keys):
+                message_history = [
+                    item["messages"].get(fingerprint, 0) for item in history
+                ]
+                message_median = median(message_history)
+                message_mad = median(
+                    abs(value - message_median) for value in message_history
+                )
+                scale = max(1.0, 1.4826 * message_mad, message_median * 0.5)
+                threshold = max(
+                    minimum_count,
+                    int(message_median + sensitivity * scale + 0.999),
+                    int(message_median * 2 + 0.999),
+                )
+                observed = current_bucket["messages"].get(fingerprint, 0)
+                if observed >= threshold:
+                    finding = {
                         "timestamp": label,
                         "type": "message_spike",
                         "metric": "message_count",
                         "observed": observed,
                         "baseline_median": message_median,
                         "threshold": threshold,
-                        "message": sample,
+                        "message": message_samples.get(fingerprint, fingerprint),
                     }
-                )
+                    if group_by is not None:
+                        finding.update({"group_by": group_by, "group": group_value})
+                    anomalies.append(finding)
 
-        total_history = [item["total"] for item in history]
-        total_median = median(total_history)
-        if total_median >= minimum_baseline_events and current_bucket["total"] <= total_median * (
-            1 - drop_ratio
-        ):
-            anomalies.append(
-                {
+            total_history = [item["total"] for item in history]
+            total_median = median(total_history)
+            if total_median >= minimum_baseline_events and current_bucket["total"] <= (
+                total_median * (1 - drop_ratio)
+            ):
+                finding = {
                     "timestamp": label,
                     "type": "event_drop",
                     "metric": "event_count",
@@ -274,9 +298,16 @@ def detect_anomalies(
                     "threshold": total_median * (1 - drop_ratio),
                     "message": None,
                 }
-            )
+                if group_by is not None:
+                    finding.update({"group_by": group_by, "group": group_value})
+                anomalies.append(finding)
 
     return sorted(
         anomalies,
-        key=lambda item: (item["timestamp"], item["type"], item["message"] or ""),
+        key=lambda item: (
+            item["timestamp"],
+            item["type"],
+            item.get("group", ""),
+            item["message"] or "",
+        ),
     )
