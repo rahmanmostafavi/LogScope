@@ -121,6 +121,9 @@ def test_detect_anomalies_finds_error_and_message_spikes():
     assert "error_spike" in kinds
     assert "message_spike" in kinds
     assert all(item["timestamp"] == "2026-01-01T05" for item in findings)
+    assert all(50 <= item["score"] <= 100 for item in findings)
+    assert all(item["severity"] in {"medium", "high", "critical"} for item in findings)
+    assert all("baseline median" in item["explanation"] for item in findings)
 
 
 def test_detect_anomalies_finds_event_volume_drop():
@@ -139,6 +142,9 @@ def test_detect_anomalies_finds_event_volume_drop():
     assert len(findings) == 1
     assert findings[0]["type"] == "event_drop"
     assert findings[0]["observed"] == 1
+    assert findings[0]["score"] == 100
+    assert findings[0]["severity"] == "critical"
+    assert "dropped to 1" in findings[0]["explanation"]
 
 
 def test_detect_anomalies_does_not_flag_stable_activity():
