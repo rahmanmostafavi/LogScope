@@ -193,3 +193,51 @@ def export_anomalies_html(
         f"<th>Explanation</th><th>Message</th></tr>{rows}</table>"
     )
     Path(path).write_text(_document("LogScope Anomaly Report", body), encoding="utf-8")
+
+def export_incidents_json(
+    incidents: list[dict[str, Any]], path: str | Path, *, source: str = "", interval: str = "hour"
+) -> None:
+    import json
+
+    payload = {
+        "source": source,
+        "interval": interval,
+        "incident_count": len(incidents),
+        "incidents": incidents,
+    }
+    Path(path).write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+
+def export_incidents_html(
+    incidents: list[dict[str, Any]], path: str | Path, *, source: str = "", interval: str = "hour"
+) -> None:
+    rows = []
+    for incident in incidents:
+        types = ", ".join(html.escape(value) for value in incident["anomaly_types"])
+        groups = ", ".join(html.escape(value) for value in incident.get("groups", []))
+        rows.append(
+            "<tr>"
+            f"<td>{html.escape(incident['incident_id'])}</td>"
+            f"<td>{html.escape(incident['start_timestamp'])}</td>"
+            f"<td>{html.escape(incident['end_timestamp'])}</td>"
+            f"<td>{incident['signal_count']}</td>"
+            f"<td>{incident['score']}</td>"
+            f"<td>{html.escape(incident['severity'])}</td>"
+            f"<td>{types}</td>"
+            f"<td>{groups}</td>"
+            f"<td>{html.escape(incident['summary'])}</td>"
+            f"<td>{html.escape(incident['causality_note'])}</td>"
+            "</tr>"
+        )
+    body = (
+        f"<p>Source: <code>{html.escape(source)}</code></p>"
+        f"<p>Interval: {html.escape(interval)}; incidents: {len(incidents)}</p>"
+        "<table><tr><th>Incident</th><th>Start</th><th>End</th>"
+        "<th>Signals</th><th>Score</th><th>Severity</th><th>Anomaly types</th>"
+        f"<th>Groups</th><th>Summary</th><th>Interpretation</th></tr>{''.join(rows)}</table>"
+    )
+    Path(path).write_text(_document("LogScope Incident Report", body), encoding="utf-8")
+
