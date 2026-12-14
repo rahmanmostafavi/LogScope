@@ -177,8 +177,8 @@ def test_analyze_cli_rejects_invalid_date_range(tmp_path):
 def test_analyze_cli_exports_recurring_error_groups_as_csv_and_html(tmp_path):
     log_file = tmp_path / "application.log"
     log_file.write_text(
-        "2026-01-01T10:00:00 ERROR database request 123 failed\\n"
-        "2026-01-01T10:05:00 CRITICAL database request 456 failed\\n",
+        "2026-01-01T10:00:00 ERROR database request 123 failed\n"
+        "2026-01-01T10:05:00 CRITICAL database request 456 failed\n",
         encoding="utf-8",
     )
     csv_output = tmp_path / "groups.csv"
@@ -217,7 +217,7 @@ def test_analyze_cli_exports_anomaly_reports(tmp_path):
         f"2026-01-01T05:{minute:02d}:00 ERROR database timeout"
         for minute in range(5)
     )
-    log_file.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    log_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
     json_output = tmp_path / "anomalies.json"
     html_output = tmp_path / "anomalies.html"
 
