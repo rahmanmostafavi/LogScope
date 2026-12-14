@@ -327,7 +327,10 @@ class LogScopeWindow(QMainWindow):
             ["Incident", "Start", "End", "Signals", "Score", "Severity", "Anomaly types", "Summary"]
         )
         self.root_cause_table = self._create_table(
-            ["Incident", "Status", "Position", "Evidence score", "First seen", "Count", "Levels", "Message", "Evidence"]
+            [
+                "Incident", "Status", "Position", "Evidence score", "First seen",
+                "Count", "Levels", "Message", "Evidence",
+            ]
         )
         self.timeline_chart = TimelineChart()
         timeline_page = QWidget()
