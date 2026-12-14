@@ -94,7 +94,10 @@ class TimelineChart(QWidget):
             point_index = round(index * (len(points) - 1) / max(1, label_count - 1))
             x = plot.left() + point_index * slot_width
             painter.drawText(
-                round(x - 35), plot.bottom() + 22, 70, 16,
+                round(x - 35),
+                plot.bottom() + 22,
+                70,
+                16,
                 Qt.AlignmentFlag.AlignHCenter,
                 points[point_index][0],
             )
