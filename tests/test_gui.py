@@ -44,7 +44,9 @@ def test_analysis_worker_returns_filtered_entries(tmp_path):
     )
     results = []
     errors = []
-    worker.completed.connect(lambda summary, entries, total: results.append((summary, entries, total)))
+    worker.completed.connect(
+        lambda summary, entries, total: results.append((summary, entries, total))
+    )
     worker.failed.connect(errors.append)
 
     worker.run()
