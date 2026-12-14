@@ -23,15 +23,20 @@ def test_logscope_window_initializes_and_clears_filters():
     assert window.regex_input.text() == ""
     assert window.since_input.text() == ""
     assert window.until_input.text() == ""
-    assert window.table.columnCount() == 4
+    assert window.tabs.count() == 3
+    assert window.log_table.columnCount() == 4
+    assert window.timeline_table.columnCount() == 3
+    assert window.groups_table.columnCount() == 6
+    assert not window.export_summary_csv_button.isEnabled()
 
 
-def test_analysis_worker_returns_filtered_entries(tmp_path):
+def test_analysis_worker_returns_filtered_entries_and_analytics(tmp_path):
     _app()
     source = tmp_path / "events.log"
     log_lines = [
-        "2026-12-14T10:00:00 ERROR database timeout",
-        "2026-12-14T10:05:00 INFO service started",
+        "2026-12-14T10:00:00 ERROR database timeout 123",
+        "2026-12-14T10:05:00 ERROR database timeout 456",
+        "2026-12-14T10:10:00 INFO service started",
     ]
     source.write_text("\n".join(log_lines) + "\n", encoding="utf-8")
     worker = AnalysisWorker(
@@ -41,11 +46,14 @@ def test_analysis_worker_returns_filtered_entries(tmp_path):
         "timeout",
         "2026-12-14",
         "2026-12-14",
+        "hour",
     )
     results = []
     errors = []
     worker.completed.connect(
-        lambda summary, entries, total: results.append((summary, entries, total))
+        lambda summary, entries, total, timeline, groups: results.append(
+            (summary, entries, total, timeline, groups)
+        )
     )
     worker.failed.connect(errors.append)
 
@@ -53,8 +61,12 @@ def test_analysis_worker_returns_filtered_entries(tmp_path):
 
     assert not errors
     assert len(results) == 1
-    summary, entries, total = results[0]
-    assert summary.total_entries == 1
-    assert total == 1
-    assert len(entries) == 1
+    summary, entries, total, timeline, groups = results[0]
+    assert summary.total_entries == 2
+    assert total == 2
+    assert len(entries) == 2
     assert entries[0].level == "ERROR"
+    assert len(timeline) == 1
+    assert timeline[0]["total"] == 2
+    assert len(groups) == 1
+    assert groups[0]["count"] == 2
