@@ -139,6 +139,21 @@ def analyze_file(
             help="Group anomaly baselines by a JSON field such as service or host.",
         ),
     ] = None,
+    anomaly_seasonal: Annotated[
+        bool,
+        typer.Option(
+            "--anomaly-seasonal",
+            help="Compare each bucket with the same time slot in prior seasonal cycles.",
+        ),
+    ] = False,
+    anomaly_seasonal_cycles: Annotated[
+        int,
+        typer.Option(
+            "--anomaly-seasonal-cycles",
+            min=3,
+            help="Number of prior daily or weekly cycles used by seasonal detection.",
+        ),
+    ] = 3,
 ) -> None:
     """Analyze a log file and optionally export summary and timeline reports."""
     timeline_requested = any((timeline_output, timeline_csv, timeline_html))
@@ -165,6 +180,8 @@ def analyze_file(
                 sensitivity=sensitivity,
                 minimum_count=minimum_anomaly_count,
                 group_by=anomaly_group_by,
+                seasonal=anomaly_seasonal,
+                seasonal_cycles=anomaly_seasonal_cycles,
             )
         timeline = None
         if timeline_requested:
