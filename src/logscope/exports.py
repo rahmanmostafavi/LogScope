@@ -311,7 +311,6 @@ def export_root_cause_html(
         f"<p>Source: <code>{html.escape(source)}</code></p>"
         f"<p>Interval: {html.escape(interval)}; incidents: {len(incidents)}</p>"
         "<p>Evidence scores are heuristic triage aids, not causal probabilities. "
-        "Temporal precedence does not prove causation.</p>"
-        + "".join(sections)
+        "Temporal precedence does not prove causation.</p>" + "".join(sections)
     )
     Path(path).write_text(_document("LogScope Root Cause Evidence", body), encoding="utf-8")
