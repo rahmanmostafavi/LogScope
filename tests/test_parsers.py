@@ -40,9 +40,7 @@ def test_json_array_parser(tmp_path):
 
 def test_jsonl_malformed_line_is_retained(tmp_path):
     path = tmp_path / "app.jsonl"
-    path.write_text(
-        '{"level":"INFO","message":"ok"}\nnot-json\n', encoding="utf-8"
-    )
+    path.write_text('{"level":"INFO","message":"ok"}\nnot-json\n', encoding="utf-8")
     entries = list(iter_entries(path))
     assert len(entries) == 2
     assert entries[1].message == "not-json"
