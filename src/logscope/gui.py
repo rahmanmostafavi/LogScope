@@ -26,7 +26,6 @@ from PySide6.QtWidgets import (
 )
 
 from logscope.analytics import build_error_groups, build_timeline, detect_anomalies
-from logscope.incidents import correlate_incidents
 from logscope.engine import analyze, filter_entries
 from logscope.exports import (
     export_anomalies_html,
@@ -40,6 +39,7 @@ from logscope.exports import (
     export_timeline_csv,
     export_timeline_html,
 )
+from logscope.incidents import correlate_incidents
 from logscope.parsers import iter_entries
 
 _MAX_DISPLAY_ROWS = 5000
