@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import QApplication
 
-from logscope.gui import AnalysisWorker, LogScopeWindow
+from logscope.gui import AnalysisWorker, LogScopeWindow, TimelineChart
 
 
 def _app():
@@ -26,6 +26,7 @@ def test_logscope_window_initializes_and_clears_filters():
     assert window.tabs.count() == 3
     assert window.log_table.columnCount() == 4
     assert window.timeline_table.columnCount() == 3
+    assert window.timeline_chart._buckets == []
     assert window.groups_table.columnCount() == 6
     assert not window.export_summary_csv_button.isEnabled()
 
@@ -70,3 +71,17 @@ def test_analysis_worker_returns_filtered_entries_and_analytics(tmp_path):
     assert timeline[0]["total"] == 2
     assert len(groups) == 1
     assert groups[0]["count"] == 2
+
+
+
+def test_timeline_chart_accepts_buckets():
+    _app()
+    chart = TimelineChart()
+    buckets = [
+        {"timestamp": "2026-12-14T10", "total": 4, "level_counts": {"ERROR": 4}},
+        {"timestamp": "2026-12-14T11", "total": 7, "level_counts": {"WARNING": 7}},
+    ]
+
+    chart.set_buckets(buckets)
+
+    assert chart._buckets == buckets
