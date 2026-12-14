@@ -96,3 +96,34 @@ def test_error_group_exports_include_details_and_escape_html(tmp_path):
     assert "&lt;script&gt;" in report
     assert "&lt;application.log&gt;" in report
     assert "<script>" not in report
+
+
+def test_anomaly_exports_write_json_and_escape_html(tmp_path):
+    import json
+
+    from logscope.exports import export_anomalies_html, export_anomalies_json
+
+    findings = [
+        {
+            "timestamp": "2026-01-01T10",
+            "type": "message_spike",
+            "metric": "message_count",
+            "observed": 5,
+            "baseline_median": 1,
+            "threshold": 4,
+            "message": "<script>alert('x')</script>",
+        }
+    ]
+    json_path = tmp_path / "anomalies.json"
+    html_path = tmp_path / "anomalies.html"
+
+    export_anomalies_json(findings, json_path, source="sample.log", interval="hour")
+    export_anomalies_html(findings, html_path, source="<sample.log>", interval="hour")
+
+    report = json.loads(json_path.read_text(encoding="utf-8"))
+    html_report = html_path.read_text(encoding="utf-8")
+    assert report["anomaly_count"] == 1
+    assert report["anomalies"][0]["observed"] == 5
+    assert "&lt;script&gt;" in html_report
+    assert "&lt;sample.log&gt;" in html_report
+    assert "<script>" not in html_report
