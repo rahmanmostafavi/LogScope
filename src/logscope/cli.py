@@ -133,10 +133,7 @@ def analyze_file(
             for group in error_groups:
                 groups_table.add_row(
                     str(group["count"]),
-                    ", ".join(
-                        f"{name}: {count}"
-                        for name, count in group["level_counts"].items()
-                    ),
+                    ", ".join(f"{name}: {count}" for name, count in group["level_counts"].items()),
                     group["message"][:180],
                 )
             console.print(groups_table)
