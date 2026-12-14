@@ -1,9 +1,11 @@
+import json
 import sys
 from pathlib import Path
 
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QFileDialog,
     QGridLayout,
     QHBoxLayout,
@@ -15,18 +17,26 @@ from PySide6.QtWidgets import (
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
+from logscope.analytics import build_error_groups, build_timeline
 from logscope.engine import analyze, filter_entries
+from logscope.exports import (
+    export_summary_csv,
+    export_summary_html,
+    export_timeline_csv,
+    export_timeline_html,
+)
 from logscope.parsers import iter_entries
 
 _MAX_DISPLAY_ROWS = 5000
 
 
 class AnalysisWorker(QThread):
-    completed = Signal(object, object, int)
+    completed = Signal(object, object, int, object, object)
     failed = Signal(str)
 
     def __init__(
@@ -37,6 +47,7 @@ class AnalysisWorker(QThread):
         regex: str,
         since: str,
         until: str,
+        interval: str,
     ) -> None:
         super().__init__()
         self.path = path
@@ -45,6 +56,7 @@ class AnalysisWorker(QThread):
         self.regex = regex or None
         self.since = since or None
         self.until = until or None
+        self.interval = interval
 
     def _entries(self):
         return filter_entries(
@@ -63,7 +75,9 @@ class AnalysisWorker(QThread):
             for entry in self._entries():
                 if len(rows) < _MAX_DISPLAY_ROWS:
                     rows.append(entry)
-            self.completed.emit(summary, rows, summary.total_entries)
+            timeline = build_timeline(self._entries(), interval=self.interval)
+            groups = build_error_groups(self._entries())
+            self.completed.emit(summary, rows, summary.total_entries, timeline, groups)
         except Exception as exc:
             self.failed.emit(str(exc))
 
@@ -72,8 +86,11 @@ class LogScopeWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("LogScope — Log Analysis")
-        self.resize(1180, 760)
+        self.resize(1280, 820)
         self._worker: AnalysisWorker | None = None
+        self._summary = None
+        self._timeline = []
+        self._groups = []
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -100,6 +117,8 @@ class LogScopeWindow(QMainWindow):
         self.since_input.setPlaceholderText("Since (ISO 8601)")
         self.until_input = QLineEdit()
         self.until_input.setPlaceholderText("Until (ISO 8601 or YYYY-MM-DD)")
+        self.interval_input = QComboBox()
+        self.interval_input.addItems(["minute", "hour", "day"])
         filters.addWidget(QLabel("Levels"), 0, 0)
         filters.addWidget(self.level_input, 0, 1)
         filters.addWidget(QLabel("Contains"), 0, 2)
@@ -109,7 +128,9 @@ class LogScopeWindow(QMainWindow):
         filters.addWidget(QLabel("Since"), 1, 2)
         filters.addWidget(self.since_input, 1, 3)
         filters.addWidget(QLabel("Until"), 2, 0)
-        filters.addWidget(self.until_input, 2, 1, 1, 3)
+        filters.addWidget(self.until_input, 2, 1)
+        filters.addWidget(QLabel("Timeline interval"), 2, 2)
+        filters.addWidget(self.interval_input, 2, 3)
         layout.addLayout(filters)
 
         actions = QHBoxLayout()
@@ -117,26 +138,80 @@ class LogScopeWindow(QMainWindow):
         self.run_button.clicked.connect(self._analyze)
         self.clear_button = QPushButton("Clear filters")
         self.clear_button.clicked.connect(self._clear_filters)
-        actions.addWidget(self.run_button)
-        actions.addWidget(self.clear_button)
-        actions.addStretch(1)
+        self.export_summary_csv_button = QPushButton("Summary CSV")
+        self.export_summary_csv_button.clicked.connect(
+            lambda: self._export_summary("csv")
+        )
+        self.export_summary_html_button = QPushButton("Summary HTML")
+        self.export_summary_html_button.clicked.connect(
+            lambda: self._export_summary("html")
+        )
+        self.export_timeline_csv_button = QPushButton("Timeline CSV")
+        self.export_timeline_csv_button.clicked.connect(
+            lambda: self._export_timeline("csv")
+        )
+        self.export_timeline_html_button = QPushButton("Timeline HTML")
+        self.export_timeline_html_button.clicked.connect(
+            lambda: self._export_timeline("html")
+        )
+        self.export_groups_button = QPushButton("Error Groups JSON")
+        self.export_groups_button.clicked.connect(self._export_groups)
+        for button in (
+            self.run_button,
+            self.clear_button,
+            self.export_summary_csv_button,
+            self.export_summary_html_button,
+            self.export_timeline_csv_button,
+            self.export_timeline_html_button,
+            self.export_groups_button,
+        ):
+            actions.addWidget(button)
         layout.addLayout(actions)
 
         self.summary_label = QLabel("Select a log file and run an analysis.")
         self.summary_label.setWordWrap(True)
         layout.addWidget(self.summary_label)
 
-        self.table = QTableWidget(0, 4)
-        self.table.setHorizontalHeaderLabels(["Timestamp", "Level", "Message", "Line"])
-        self.table.setAlternatingRowColors(True)
-        self.table.setWordWrap(False)
-        self.table.horizontalHeader().setStretchLastSection(False)
-        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        layout.addWidget(self.table, 1)
+        self.tabs = QTabWidget()
+        self.log_table = self._create_table(
+            ["Timestamp", "Level", "Message", "Line"]
+        )
+        self.timeline_table = self._create_table(
+            ["Time bucket", "Total", "Severity breakdown"]
+        )
+        self.groups_table = self._create_table(
+            ["Occurrences", "Severity breakdown", "First seen", "Last seen", "Message", "Fingerprint"]
+        )
+        self.tabs.addTab(self.log_table, "Log entries")
+        self.tabs.addTab(self.timeline_table, "Timeline")
+        self.tabs.addTab(self.groups_table, "Recurring errors")
+        layout.addWidget(self.tabs, 1)
 
         self.status_label = QLabel("Ready")
         layout.addWidget(self.status_label)
         self.setCentralWidget(root)
+        self._set_export_enabled(False)
+
+    @staticmethod
+    def _create_table(headers: list[str]) -> QTableWidget:
+        table = QTableWidget(0, len(headers))
+        table.setHorizontalHeaderLabels(headers)
+        table.setAlternatingRowColors(True)
+        table.setWordWrap(False)
+        table.horizontalHeader().setSectionResizeMode(
+            len(headers) - 1, QHeaderView.ResizeMode.Stretch
+        )
+        return table
+
+    def _set_export_enabled(self, enabled: bool) -> None:
+        for button in (
+            self.export_summary_csv_button,
+            self.export_summary_html_button,
+            self.export_timeline_csv_button,
+            self.export_timeline_html_button,
+            self.export_groups_button,
+        ):
+            button.setEnabled(enabled)
 
     def _browse(self) -> None:
         selected, _ = QFileDialog.getOpenFileName(
@@ -166,6 +241,7 @@ class LogScopeWindow(QMainWindow):
 
         levels = [item.strip() for item in self.level_input.text().split(",") if item.strip()]
         self.run_button.setEnabled(False)
+        self._set_export_enabled(False)
         self.status_label.setText("Analyzing…")
         self._worker = AnalysisWorker(
             path,
@@ -174,14 +250,19 @@ class LogScopeWindow(QMainWindow):
             self.regex_input.text().strip(),
             self.since_input.text().strip(),
             self.until_input.text().strip(),
+            self.interval_input.currentText(),
         )
         self._worker.completed.connect(self._show_results)
         self._worker.failed.connect(self._show_error)
         self._worker.finished.connect(lambda: self.run_button.setEnabled(True))
         self._worker.start()
 
-    def _show_results(self, summary, entries, total: int) -> None:
-        self.table.setRowCount(len(entries))
+    def _show_results(self, summary, entries, total: int, timeline, groups) -> None:
+        self._summary = summary
+        self._timeline = timeline
+        self._groups = groups
+
+        self.log_table.setRowCount(len(entries))
         for row, entry in enumerate(entries):
             values = (
                 entry.timestamp or "",
@@ -190,11 +271,43 @@ class LogScopeWindow(QMainWindow):
                 str(entry.line_number),
             )
             for column, value in enumerate(values):
-                self.table.setItem(row, column, QTableWidgetItem(value))
+                self.log_table.setItem(row, column, QTableWidgetItem(value))
+
+        self.timeline_table.setRowCount(len(timeline))
+        for row, bucket in enumerate(timeline):
+            values = (
+                bucket["timestamp"],
+                str(bucket["total"]),
+                ", ".join(
+                    f"{level}: {count}"
+                    for level, count in bucket["level_counts"].items()
+                ),
+            )
+            for column, value in enumerate(values):
+                self.timeline_table.setItem(row, column, QTableWidgetItem(value))
+
+        self.groups_table.setRowCount(len(groups))
+        for row, group in enumerate(groups):
+            values = (
+                str(group["count"]),
+                ", ".join(
+                    f"{level}: {count}"
+                    for level, count in group["level_counts"].items()
+                ),
+                group["first_timestamp"] or "",
+                group["last_timestamp"] or "",
+                group["message"],
+                group["fingerprint"],
+            )
+            for column, value in enumerate(values):
+                self.groups_table.setItem(row, column, QTableWidgetItem(value))
+
         levels = ", ".join(f"{key}: {value}" for key, value in summary.level_counts.items())
         displayed = min(total, _MAX_DISPLAY_ROWS)
         self.summary_label.setText(
-            f"Matched: {total:,}    Displayed: {displayed:,}    Severity: {levels or 'None'}"
+            f"Matched: {total:,}    Displayed: {displayed:,}    "
+            f"Severity: {levels or 'None'}    "
+            f"Timeline buckets: {len(timeline):,}    Error groups: {len(groups):,}"
         )
         self.status_label.setText(
             f"Analysis complete. {total:,} matching entries; "
@@ -202,10 +315,82 @@ class LogScopeWindow(QMainWindow):
             if total > _MAX_DISPLAY_ROWS
             else f"Analysis complete. {total:,} matching entries."
         )
+        self._set_export_enabled(True)
 
     def _show_error(self, message: str) -> None:
         self.status_label.setText("Analysis failed.")
         QMessageBox.critical(self, "Analysis failed", message)
+
+    def _save_path(self, title: str, file_filter: str) -> Path | None:
+        selected, _ = QFileDialog.getSaveFileName(self, title, "", file_filter)
+        return Path(selected) if selected else None
+
+    def _export_summary(self, file_type: str) -> None:
+        if self._summary is None:
+            return
+        extension = "csv" if file_type == "csv" else "html"
+        path = self._save_path(
+            "Export summary",
+            f"{extension.upper()} files (*.{extension})",
+        )
+        if path is None:
+            return
+        try:
+            if file_type == "csv":
+                export_summary_csv(self._summary, path)
+            else:
+                export_summary_html(self._summary, path)
+            self.status_label.setText(f"Summary report saved: {path}")
+        except OSError as exc:
+            self._show_error(str(exc))
+
+    def _export_timeline(self, file_type: str) -> None:
+        if not self._timeline:
+            QMessageBox.information(self, "LogScope", "No timeline data is available.")
+            return
+        extension = "csv" if file_type == "csv" else "html"
+        path = self._save_path(
+            "Export timeline",
+            f"{extension.upper()} files (*.{extension})",
+        )
+        if path is None:
+            return
+        try:
+            if file_type == "csv":
+                from logscope.exports import export_timeline_csv
+
+                export_timeline_csv(self._timeline, path)
+            else:
+                from logscope.exports import export_timeline_html
+
+                export_timeline_html(
+                    self._timeline,
+                    path,
+                    source=self._summary.source if self._summary else "",
+                )
+            self.status_label.setText(f"Timeline report saved: {path}")
+        except OSError as exc:
+            self._show_error(str(exc))
+
+    def _export_groups(self) -> None:
+        if not self._groups:
+            QMessageBox.information(self, "LogScope", "No recurring error groups are available.")
+            return
+        path = self._save_path("Export error groups", "JSON files (*.json)")
+        if path is None:
+            return
+        try:
+            payload = {
+                "source": self._summary.source if self._summary else "",
+                "groups": self._groups,
+            }
+            path.write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            self.status_label.setText(f"Error groups report saved: {path}")
+        except OSError as exc:
+            self._show_error(str(exc))
 
 
 def main() -> None:
