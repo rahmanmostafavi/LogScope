@@ -13,6 +13,7 @@ LogScope is a streaming log analysis and diagnostics tool for developers and ope
 - Summary reports in JSON, CSV, and HTML
 - Timeline reports in JSON, CSV, and HTML
 - Recurring ERROR/CRITICAL grouping using stable message fingerprints
+- Recurring error reports in JSON, CSV, and HTML
 - CLI output designed for terminal use
 - PySide6 desktop interface with background analysis worker
 - Extensible parser architecture
@@ -69,7 +70,7 @@ Timeline generation performs a second streaming pass over the source file when r
 
 ## Recurring error groups
 
-Use `--groups-json` to group ERROR and CRITICAL entries by normalized message fingerprint. The JSON report includes a stable fingerprint, representative message, occurrence count, severity breakdown, and first/last timestamps. Grouping performs an additional streaming pass and retains one aggregate per distinct normalized message. Review representative messages because normalization of numeric and hexadecimal tokens may combine distinct errors.
+Use `--groups-json` to group ERROR and CRITICAL entries by normalized message fingerprint. Reports include a stable fingerprint, representative message, occurrence count, severity breakdown, and first/last timestamps. Use `--groups-json`, `--groups-csv`, or `--groups-html` to select one or more output formats. CSV uses UTF-8 with a BOM for spreadsheet compatibility; HTML escapes log messages and source values. Grouping performs an additional streaming pass and retains one aggregate per distinct normalized message. Review representative messages because normalization of numeric and hexadecimal tokens may combine distinct errors.
 
 ## Input formats
 
@@ -88,7 +89,7 @@ uv sync --extra desktop
 uv run logscope-gui
 ```
 
-The desktop interface supports file selection, combined severity/text/regex/time filters, and tabbed results for log entries, a timeline chart with its detailed bucket table, and recurring error groups. Choose minute, hour, or day timeline buckets. The chart aggregates long timelines into at most 60 visual bars; exported timeline data retains the original bucket granularity. Analysis runs in a worker thread to keep the interface responsive. To keep very large result sets manageable, the log table displays at most 5,000 matching entries while the summary reports the full match count. Export summary reports as CSV or HTML, timeline reports as CSV or HTML, and recurring error groups as JSON.
+The desktop interface supports file selection, combined severity/text/regex/time filters, and tabbed results for log entries, a timeline chart with its detailed bucket table, and recurring error groups. Choose minute, hour, or day timeline buckets. The chart aggregates long timelines into at most 60 visual bars; exported timeline data retains the original bucket granularity. Analysis runs in a worker thread to keep the interface responsive. To keep very large result sets manageable, the log table displays at most 5,000 matching entries while the summary reports the full match count. Export summary reports as CSV or HTML, timeline reports as CSV or HTML, and recurring error groups as JSON, CSV, or HTML.
 
 ## Development
 
