@@ -90,3 +90,69 @@ def test_build_error_groups_rejects_invalid_limit():
         assert "at least 1" in str(exc)
     else:
         raise AssertionError("Expected ValueError")
+
+
+def test_detect_anomalies_finds_error_and_message_spikes():
+    from logscope.analytics import detect_anomalies
+
+    records = []
+    for hour in range(5):
+        records.extend(
+            LogEntry(index + 1, f"2026-01-01T{hour:02d}:00:00", "INFO", "routine", "app")
+            for index in range(9)
+        )
+        records.append(
+            LogEntry(100 + hour, f"2026-01-01T{hour:30:00", "ERROR", "database timeout 123", "app")
+        )
+    for index in range(4):
+        records.append(
+            LogEntry(200 + index, "2026-01-01T05:10:00", "ERROR", "database timeout 987", "app")
+        )
+
+    findings = detect_anomalies(records, interval="hour", baseline_buckets=5)
+    kinds = {item["type"] for item in findings}
+
+    assert "error_spike" in kinds
+    assert "message_spike" in kinds
+    assert all(item["timestamp"] == "2026-01-01T05" for item in findings)
+
+
+def test_detect_anomalies_finds_event_volume_drop():
+    from logscope.analytics import detect_anomalies
+
+    records = []
+    for hour in range(5):
+        records.extend(
+            LogEntry(hour * 10 + index, f"2026-01-01T{hour:02d}:00:00", "INFO", "routine", "app")
+            for index in range(10)
+        )
+    records.append(LogEntry(999, "2026-01-01T05:00:00", "INFO", "single event", "app"))
+
+    findings = detect_anomalies(records, interval="hour", baseline_buckets=5)
+
+    assert len(findings) == 1
+    assert findings[0]["type"] == "event_drop"
+    assert findings[0]["observed"] == 1
+
+
+def test_detect_anomalies_does_not_flag_stable_activity():
+    from logscope.analytics import detect_anomalies
+
+    records = [
+        LogEntry(hour * 10 + index, f"2026-01-01T{hour:02d}:00:00", "INFO", "routine", "app")
+        for hour in range(8)
+        for index in range(10)
+    ]
+
+    assert detect_anomalies(records, interval="hour", baseline_buckets=5) == []
+
+
+def test_detect_anomalies_validates_configuration():
+    from logscope.analytics import detect_anomalies
+
+    try:
+        detect_anomalies([], baseline_buckets=2)
+    except ValueError as exc:
+        assert "at least 3" in str(exc)
+    else:
+        raise AssertionError("Expected ValueError")
