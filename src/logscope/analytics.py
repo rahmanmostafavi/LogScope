@@ -261,9 +261,8 @@ def detect_anomalies(
 
         total_history = [item["total"] for item in history]
         total_median = median(total_history)
-        if (
-            total_median >= minimum_baseline_events
-            and current_bucket["total"] <= total_median * (1 - drop_ratio)
+        if total_median >= minimum_baseline_events and current_bucket["total"] <= total_median * (
+            1 - drop_ratio
         ):
             anomalies.append(
                 {
