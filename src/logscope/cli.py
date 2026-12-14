@@ -21,9 +21,7 @@ def analyze_file(
     contains: Annotated[
         str | None, typer.Option("--contains", help="Case-insensitive text filter.")
     ] = None,
-    regex: Annotated[
-        str | None, typer.Option("--regex", help="Regular expression filter.")
-    ] = None,
+    regex: Annotated[str | None, typer.Option("--regex", help="Regular expression filter.")] = None,
     json_output: Annotated[
         Path | None, typer.Option("--json", help="Write summary JSON to this path.")
     ] = None,
