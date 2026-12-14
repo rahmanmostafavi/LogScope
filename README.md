@@ -10,7 +10,7 @@ LogScope is a streaming log analysis and diagnostics tool for developers and ope
 - Basic statistics: total entries, severity counts, and frequent messages
 - Time-bucket analysis by minute, hour, or day
 - Summary reports in JSON, CSV, and HTML
-- Timeline reports in JSON, CSV, and HTML
+- Timeline reports in JSON, CSV, and HTML\n- Recurring ERROR/CRITICAL grouping using stable message fingerprints
 - CLI output designed for terminal use
 - Extensible parser architecture
 
@@ -62,7 +62,7 @@ uv run ruff format --check .
 
 ## Current scope
 
-This release focuses on streaming ingestion, filtering, summary reporting, and timeline statistics. Grouped exception fingerprints, desktop UI, and Windows packaging are planned for subsequent milestones.
+Error grouping performs a streaming pass and retains one aggregate per distinct normalized error message. Fingerprints normalize UUIDs, hexadecimal values, and integer tokens; this can combine messages whose changing numeric values are incidental, so review the sample message before treating groups as identical. Only ERROR and CRITICAL entries are included. Desktop UI and Windows packaging remain planned milestones.
 
 ## License
 
