@@ -145,7 +145,7 @@ def test_analyze_cli_combines_levels_text_regex_and_date_range(tmp_path):
             "--contains",
             "DATABASE",
             "--regex",
-            "time(out|unavailable)",
+            "timeout|unavailable",
             "--since",
             "2026-12-14T10:00:00Z",
             "--until",
@@ -157,8 +157,8 @@ def test_analyze_cli_combines_levels_text_regex_and_date_range(tmp_path):
 
     assert result.exit_code == 0, result.output
     report = json.loads(output.read_text(encoding="utf-8"))
-    assert report["total_entries"] == 1
-    assert report["level_counts"] == {"ERROR": 1}
+    assert report["total_entries"] == 2
+    assert report["level_counts"] == {"CRITICAL": 1, "ERROR": 1}
 
 
 def test_analyze_cli_rejects_invalid_date_range(tmp_path):
