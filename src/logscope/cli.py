@@ -21,6 +21,11 @@ app = typer.Typer(help="Stream, filter, and summarize application log files.")
 console = Console()
 
 
+@app.callback()
+def main() -> None:
+    """Analyze and report on application log files."""
+
+
 @app.command("analyze")
 def analyze_file(
     path: Annotated[Path, typer.Argument(exists=True, readable=True, dir_okay=False)],
