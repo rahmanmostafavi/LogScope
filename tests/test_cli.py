@@ -6,6 +6,7 @@ from logscope.cli import app
 
 runner = CliRunner()
 
+
 def test_analyze_cli_writes_all_report_formats(tmp_path):
     log_file = tmp_path / "application.log"
     log_file.write_text(
@@ -63,6 +64,7 @@ def test_analyze_cli_writes_all_report_formats(tmp_path):
     assert len(timeline["buckets"]) == 2
     assert [bucket["total"] for bucket in timeline["buckets"]] == [1, 1]
 
+
 def test_analyze_cli_filters_by_level(tmp_path):
     log_file = tmp_path / "application.log"
     log_file.write_text(
@@ -82,6 +84,7 @@ def test_analyze_cli_filters_by_level(tmp_path):
     assert summary["total_entries"] == 1
     assert summary["level_counts"] == {"INFO": 1}
 
+
 def test_analyze_cli_reports_invalid_regex(tmp_path):
     log_file = tmp_path / "application.log"
     log_file.write_text("ERROR database unavailable\n", encoding="utf-8")
@@ -90,6 +93,7 @@ def test_analyze_cli_reports_invalid_regex(tmp_path):
 
     assert result.exit_code == 2
     assert "Analysis failed:" in result.output
+
 
 def test_analyze_cli_exports_recurring_error_groups(tmp_path):
     log_file = tmp_path / "application.jsonl"
@@ -115,6 +119,7 @@ def test_analyze_cli_exports_recurring_error_groups(tmp_path):
     assert report["groups"][0]["count"] == 2
     assert report["groups"][0]["level_counts"] == {"CRITICAL": 1, "ERROR": 1}
     assert "Recurring errors" in result.output
+
 
 def test_analyze_cli_combines_levels_text_regex_and_date_range(tmp_path):
     log_file = tmp_path / "combined.jsonl"
@@ -155,6 +160,7 @@ def test_analyze_cli_combines_levels_text_regex_and_date_range(tmp_path):
     assert report["total_entries"] == 2
     assert report["level_counts"] == {"CRITICAL": 1, "ERROR": 1}
 
+
 def test_analyze_cli_rejects_invalid_date_range(tmp_path):
     log_file = tmp_path / "application.log"
     log_file.write_text("ERROR database unavailable\n", encoding="utf-8")
@@ -166,6 +172,7 @@ def test_analyze_cli_rejects_invalid_date_range(tmp_path):
 
     assert result.exit_code == 2
     assert "--since must be earlier" in result.output
+
 
 def test_analyze_cli_exports_recurring_error_groups_as_csv_and_html(tmp_path):
     log_file = tmp_path / "application.log"
