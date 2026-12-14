@@ -210,13 +210,9 @@ def test_analyze_cli_exports_anomaly_reports(tmp_path):
     lines = []
     for hour in range(5):
         lines.extend(
-            f"2026-01-01T{hour:02d}:{minute:02d}:00 INFO routine event"
-            for minute in range(10)
+            f"2026-01-01T{hour:02d}:{minute:02d}:00 INFO routine event" for minute in range(10)
         )
-    lines.extend(
-        f"2026-01-01T05:{minute:02d}:00 ERROR database timeout"
-        for minute in range(5)
-    )
+    lines.extend(f"2026-01-01T05:{minute:02d}:00 ERROR database timeout" for minute in range(5))
     log_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
     json_output = tmp_path / "anomalies.json"
     html_output = tmp_path / "anomalies.html"
