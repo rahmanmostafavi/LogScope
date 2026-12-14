@@ -8,10 +8,13 @@ from rich.console import Console
 from rich.table import Table
 
 from logscope.analytics import build_error_groups, build_timeline, detect_anomalies
+from logscope.incidents import correlate_incidents
 from logscope.engine import analyze, filter_entries
 from logscope.exports import (
     export_anomalies_html,
     export_anomalies_json,
+    export_incidents_html,
+    export_incidents_json,
     export_error_groups_csv,
     export_error_groups_html,
     export_summary_csv,
@@ -108,6 +111,15 @@ def analyze_file(
     anomalies_html: Annotated[
         Path | None, typer.Option("--anomalies-html", help="Write anomaly findings as HTML.")
     ] = None,
+    incidents_json: Annotated[
+        Path | None, typer.Option("--incidents-json", help="Write correlated incident groups as JSON.")
+    ] = None,
+    incidents_html: Annotated[
+        Path | None, typer.Option("--incidents-html", help="Write correlated incident groups as HTML.")
+    ] = None,
+    incident_window: Annotated[
+        int, typer.Option("--incident-window", min=0, help="Maximum bucket distance from incident start.")
+    ] = 1,
     baseline_buckets: Annotated[
         int,
         typer.Option(
@@ -157,7 +169,8 @@ def analyze_file(
 ) -> None:
     """Analyze a log file and optionally export summary and timeline reports."""
     timeline_requested = any((timeline_output, timeline_csv, timeline_html))
-    anomalies_requested = any((anomalies_json, anomalies_html))
+    incidents_requested = any((incidents_json, incidents_html))
+    anomalies_requested = any((anomalies_json, anomalies_html, incidents_requested))
     try:
         if timeline_requested and interval not in {"minute", "hour", "day"}:
             raise ValueError("Interval must be one of: minute, hour, day.")
@@ -182,6 +195,24 @@ def analyze_file(
                 group_by=anomaly_group_by,
                 seasonal=anomaly_seasonal,
                 seasonal_cycles=anomaly_seasonal_cycles,
+            )
+        incidents = None
+        if incidents_requested:
+            if anomalies is None:
+                anomalies = detect_anomalies(
+                    _filtered_entries(path, level, contains, regex, since, until),
+                    interval=interval,
+                    baseline_buckets=baseline_buckets,
+                    sensitivity=sensitivity,
+                    minimum_count=minimum_anomaly_count,
+                    group_by=anomaly_group_by,
+                    seasonal=anomaly_seasonal,
+                    seasonal_cycles=anomaly_seasonal_cycles,
+                )
+            incidents = correlate_incidents(
+                anomalies,
+                interval=interval,
+                window_buckets=incident_window,
             )
         timeline = None
         if timeline_requested:
@@ -281,6 +312,20 @@ def analyze_file(
         if anomalies_html:
             export_anomalies_html(anomalies, anomalies_html, source=str(path), interval=interval)
             console.print(f"[green]Anomaly HTML written:[/green] {anomalies_html}")
+
+    if incidents is not None:
+        console.print(f"Correlated incidents: [bold]{len(incidents)}[/bold]")
+        for incident in incidents:
+            console.print(
+                f"{incident['incident_id']}  {incident['severity'].upper()} "
+                f"({incident['score']}/100)  {incident['summary']}"
+            )
+        if incidents_json:
+            export_incidents_json(incidents, incidents_json, source=str(path), interval=interval)
+            console.print(f"[green]Incident JSON written:[/green] {incidents_json}")
+        if incidents_html:
+            export_incidents_html(incidents, incidents_html, source=str(path), interval=interval)
+            console.print(f"[green]Incident HTML written:[/green] {incidents_html}")
 
     if timeline is not None:
         if timeline_output:
