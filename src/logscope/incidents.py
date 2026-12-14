@@ -65,9 +65,7 @@ def correlate_incidents(
         types = sorted({item["type"] for item in signals})
         scores = [int(item.get("score", 50)) for item in signals]
         score = min(100, max(scores) + max(0, len(signals) - 1) * 5)
-        severity = (
-            "critical" if score >= 85 else "high" if score >= 70 else "medium"
-        )
+        severity = "critical" if score >= 85 else "high" if score >= 70 else "medium"
         groups = sorted({str(item["group"]) for item in signals if item.get("group")})
         span = int((max(timestamps) - min(timestamps)) / _INTERVAL_DELTAS[interval]) + 1
         incidents.append(
