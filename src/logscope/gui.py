@@ -357,12 +357,8 @@ class LogScopeWindow(QMainWindow):
             return
         try:
             if file_type == "csv":
-                from logscope.exports import export_timeline_csv
-
                 export_timeline_csv(self._timeline, path)
             else:
-                from logscope.exports import export_timeline_html
-
                 export_timeline_html(
                     self._timeline,
                     path,
