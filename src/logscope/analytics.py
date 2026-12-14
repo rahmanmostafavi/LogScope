@@ -63,9 +63,7 @@ def _normalize_error_message(message: str) -> str:
     return " ".join(normalized.split())
 
 
-def build_error_groups(
-    entries: Iterable[LogEntry], *, limit: int = 20
-) -> list[dict[str, Any]]:
+def build_error_groups(entries: Iterable[LogEntry], *, limit: int = 20) -> list[dict[str, Any]]:
     """Group ERROR and CRITICAL entries by normalized message fingerprint."""
     if limit < 1:
         raise ValueError("Group limit must be at least 1.")
