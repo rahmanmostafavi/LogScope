@@ -235,8 +235,14 @@ def test_analyze_cli_exports_anomaly_reports(tmp_path):
     report = json.loads(json_output.read_text(encoding="utf-8"))
     assert report["anomaly_count"] >= 1
     assert any(item["type"] == "error_spike" for item in report["anomalies"])
+    assert all(50 <= item["score"] <= 100 for item in report["anomalies"])
+    assert all(item["severity"] in {"medium", "high", "critical"} for item in report["anomalies"])
+    assert all(item["explanation"] for item in report["anomalies"])
     assert html_output.exists()
-    assert "LogScope Anomaly Report" in html_output.read_text(encoding="utf-8")
+    html_report = html_output.read_text(encoding="utf-8")
+    assert "LogScope Anomaly Report" in html_report
+    assert "<th>Score</th>" in html_report
+    assert "<th>Explanation</th>" in html_report
 
 
 def test_analyze_cli_groups_anomalies_by_json_field(tmp_path):
