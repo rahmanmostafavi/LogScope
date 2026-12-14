@@ -119,3 +119,56 @@ def test_analyze_cli_exports_recurring_error_groups(tmp_path):
     assert report["groups"][0]["count"] == 2
     assert report["groups"][0]["level_counts"] == {"CRITICAL": 1, "ERROR": 1}
     assert "Recurring errors" in result.output
+
+
+def test_analyze_cli_combines_levels_text_regex_and_date_range(tmp_path):
+    log_file = tmp_path / "combined.jsonl"
+    log_file.write_text(
+        '{"timestamp":"2026-12-14T09:59:59Z","level":"ERROR","message":"database timeout"}\\n'
+        '{"timestamp":"2026-12-14T10:00:00Z","level":"ERROR","message":"Database timeout"}\\n'
+        '{"timestamp":"2026-12-14T10:30:00Z","level":"CRITICAL","message":"database unavailable"}\\n'
+        '{"timestamp":"2026-12-14T10:45:00Z","level":"INFO","message":"database timeout"}\\n'
+        '{"timestamp":"2026-12-15T10:00:00Z","level":"ERROR","message":"database timeout"}\\n',
+        encoding="utf-8",
+    )
+    output = tmp_path / "combined.json"
+
+    result = runner.invoke(
+        app,
+        [
+            "analyze",
+            str(log_file),
+            "--level",
+            "ERROR",
+            "--level",
+            "CRITICAL",
+            "--contains",
+            "DATABASE",
+            "--regex",
+            "time(out|unavailable)",
+            "--since",
+            "2026-12-14T10:00:00Z",
+            "--until",
+            "2026-12-14",
+            "--json",
+            str(output),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["total_entries"] == 1
+    assert report["level_counts"] == {"ERROR": 1}
+
+
+def test_analyze_cli_rejects_invalid_date_range(tmp_path):
+    log_file = tmp_path / "application.log"
+    log_file.write_text("ERROR database unavailable\\n", encoding="utf-8")
+
+    result = runner.invoke(
+        app,
+        ["analyze", str(log_file), "--since", "2026-12-15", "--until", "2026-12-14"],
+    )
+
+    assert result.exit_code == 2
+    assert "--since must be earlier" in result.output
