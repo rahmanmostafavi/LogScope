@@ -15,6 +15,7 @@ LogScope is a streaming log analysis and diagnostics tool for developers and ope
 - Recurring ERROR/CRITICAL grouping using stable message fingerprints
 - Recurring error reports in JSON, CSV, and HTML
 - Statistical anomaly detection for error spikes, repeated-message spikes, and event-volume drops
+- Independent anomaly baselines by structured fields such as service, host, or logger
 - Anomaly findings in the desktop interface and JSON/HTML reports
 - CLI output designed for terminal use
 - PySide6 desktop interface with background analysis worker
@@ -84,7 +85,7 @@ The detector reports:
 - **Repeated-message spikes:** unusual increases in the count of a normalized message fingerprint.
 - **Event-volume drops:** a reduction in total entries relative to the historical median, provided the baseline has enough activity.
 
-Configure the baseline and spike sensitivity with `--baseline-buckets` (minimum 3, default 5), `--sensitivity` (default 3.0), and `--minimum-anomaly-count` (default 3). The existing `--interval` option controls minute, hour, or day buckets. Missing buckets between the first and last valid timestamps are treated as zero activity. Analysis is limited to 100,000 buckets to prevent accidental excessive ranges.
+Configure the baseline and spike sensitivity with `--baseline-buckets` (minimum 3, default 5), `--sensitivity` (default 3.0), and `--minimum-anomaly-count` (default 3). The existing `--interval` option controls minute, hour, or day buckets. Missing buckets between the first and last valid timestamps are treated as zero activity. Analysis is limited to 100,000 buckets to prevent accidental excessive ranges. For structured JSON/JSONL logs, use `--anomaly-group-by service` (or another field name such as `host` or `logger`) to calculate separate baselines for each field value. Findings include the selected field and group value; records without that field are evaluated together in a `(missing)` group. Grouped analysis retains aggregate counters rather than raw records.
 
 Anomaly detection is heuristic, not a diagnosis of root cause. It requires sufficient timestamped history, and its results should be reviewed in the context of normal workload patterns. The desktop interface displays findings in the Anomalies tab and provides JSON/HTML export.
 
