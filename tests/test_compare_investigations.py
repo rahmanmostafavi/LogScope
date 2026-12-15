@@ -1,0 +1,108 @@
+import json
+
+from typer.testing import CliRunner
+
+from logscope.cli import app
+
+runner = CliRunner()
+
+
+def _report(total, errors, anomaly_type, incident_severity, first, last):
+    anomalies = []
+    if anomaly_type:
+        anomalies.append({
+            "timestamp": last, "type": anomaly_type, "metric": "error_count",
+            "observed": 5, "baseline_median": 1, "threshold": 3,
+            "baseline_mode": "rolling", "baseline_samples": 5, "score": 75,
+            "severity": "high", "explanation": "Synthetic test finding.",
+            "message": "database timeout",
+        })
+    incidents = []
+    if incident_severity:
+        incidents.append({
+            "incident_id": "INC-0001", "start_timestamp": last, "end_timestamp": last,
+            "duration_buckets": 1, "signal_count": 1,
+            "anomaly_types": [anomaly_type or "error_spike"], "groups": [],
+            "score": 75, "severity": incident_severity, "summary": "Synthetic incident",
+            "correlation_basis": "temporal",
+            "causality_note": "Correlation does not prove causation.", "signals": [],
+            "root_cause_status": "candidate_found",
+            "root_cause_candidates": [{"message": "database timeout"}],
+        })
+    return {
+        "report_type": "logscope_incident_investigation", "format_version": 1,
+        "source": "service.log", "interval": "hour",
+        "summary": {
+            "source": "service.log", "total_entries": total,
+            "level_counts": {"INFO": total - errors, "ERROR": errors},
+            "top_messages": [], "first_timestamp": first, "last_timestamp": last,
+        },
+        "timeline": {
+            "bucket_count": 1,
+            "buckets": [{"timestamp": first, "total": total, "level_counts": {"ERROR": errors}}],
+        },
+        "anomalies": {"count": len(anomalies), "items": anomalies},
+        "incidents": {"count": len(incidents), "items": incidents},
+        "interpretation": {
+            "scores_are_probabilities": False,
+            "temporal_correlation_proves_causation": False,
+            "note": "Heuristic evidence only.",
+        },
+    }
+
+
+def test_compare_investigations_reports_deltas_and_json_export(tmp_path):
+    baseline = tmp_path / "baseline.json"
+    current = tmp_path / "current.json"
+    output = tmp_path / "comparison.json"
+    baseline.write_text(json.dumps(_report(
+        100, 5, None, None, "2026-01-01T00:00:00Z", "2026-01-01T00:59:59Z"
+    )), encoding="utf-8")
+    current.write_text(json.dumps(_report(
+        140, 12, "error_spike", "high", "2026-01-02T00:00:00Z", "2026-01-02T00:59:59Z"
+    )), encoding="utf-8")
+
+    result = runner.invoke(
+        app, ["compare-investigations", str(baseline), str(current), "--json", str(output)]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "summary.total_entries" in result.output
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    metrics = {item["name"]: item for item in payload["metrics"]}
+    assert metrics["summary.total_entries"]["delta"] == 40
+    assert metrics["summary.level.ERROR"]["delta"] == 7
+    assert metrics["anomalies.type.error_spike"]["current"] == 1
+    assert metrics["incidents.severity.high"]["current"] == 1
+    assert metrics["root_cause.candidate_count"]["current"] == 1
+    assert payload["source_matches"] is True
+    assert payload["interpretation"]["deltas_are_causal"] is False
+
+
+def test_compare_investigations_rejects_different_intervals(tmp_path):
+    baseline = tmp_path / "baseline.json"
+    current = tmp_path / "current.json"
+    first = _report(10, 1, None, None, "2026-01-01T00:00:00Z", "2026-01-01T00:59:59Z")
+    second = _report(10, 1, None, None, "2026-01-01T00:00:00Z", "2026-01-01T00:59:59Z")
+    second["interval"] = "day"
+    baseline.write_text(json.dumps(first), encoding="utf-8")
+    current.write_text(json.dumps(second), encoding="utf-8")
+
+    result = runner.invoke(app, ["compare-investigations", str(baseline), str(current)])
+
+    assert result.exit_code == 2
+    assert "different intervals" in result.output
+
+
+def test_compare_investigations_rejects_invalid_report_count(tmp_path):
+    baseline = tmp_path / "baseline.json"
+    current = tmp_path / "current.json"
+    payload = _report(10, 1, None, None, "2026-01-01T00:00:00Z", "2026-01-01T00:59:59Z")
+    payload["anomalies"]["count"] = 1
+    baseline.write_text(json.dumps(payload), encoding="utf-8")
+    current.write_text(json.dumps(payload), encoding="utf-8")
+
+    result = runner.invoke(app, ["compare-investigations", str(baseline), str(current)])
+
+    assert result.exit_code == 2
+    assert "invalid investigation report" in result.output
