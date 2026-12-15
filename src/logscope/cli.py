@@ -165,8 +165,11 @@ def compare_investigations(
     table.add_column("Change")
     for item in result["metrics"]:
         table.add_row(
-            item["name"], str(item["baseline"]), str(item["current"]),
-            f"{item['delta']:+}", item["change"],
+            item["name"],
+            str(item["baseline"]),
+            str(item["current"]),
+            f"{item['delta']:+}",
+            item["change"],
         )
     console.print(f"Interval: {result['interval']}")
     console.print(
@@ -174,8 +177,7 @@ def compare_investigations(
         f"{result['baseline']['last_timestamp']}"
     )
     console.print(
-        f"Current: {result['current']['first_timestamp']} – "
-        f"{result['current']['last_timestamp']}"
+        f"Current: {result['current']['first_timestamp']} – {result['current']['last_timestamp']}"
     )
     if not result["source_matches"]:
         console.print("[yellow]Warning:[/yellow] report source labels differ.")
