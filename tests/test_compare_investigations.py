@@ -183,3 +183,77 @@ def test_compare_investigations_filters_metrics(tmp_path):
     ]
     assert payload["metric_filter"]["matched_count"] == 2
     assert payload["metric_filter"]["search"] == "summary.level"
+
+
+def test_validate_comparison_cli_accepts_valid_report(tmp_path):
+    baseline = tmp_path / "baseline.json"
+    current = tmp_path / "current.json"
+    comparison = tmp_path / "comparison.json"
+    baseline.write_text(
+        json.dumps(_report(100, 5, None, None, "2026-01-01T00:00:00Z", "2026-01-01T00:59:59Z")),
+        encoding="utf-8",
+    )
+    current.write_text(
+        json.dumps(
+            _report(140, 12, "error_spike", "high", "2026-01-02T00:00:00Z", "2026-01-02T00:59:59Z")
+        ),
+        encoding="utf-8",
+    )
+
+    compare_result = runner.invoke(
+        app, ["compare-investigations", str(baseline), str(current), "--json", str(comparison)]
+    )
+    assert compare_result.exit_code == 0, compare_result.output
+
+    result = runner.invoke(app, ["validate-comparison", str(comparison)])
+
+    assert result.exit_code == 0, result.output
+    assert "Valid comparison report" in result.output
+
+
+def test_validate_comparison_cli_rejects_invalid_filter_count(tmp_path):
+    report = {
+        "comparison_type": "logscope_investigation_comparison",
+        "format_version": 1,
+        "interval": "hour",
+        "baseline": {
+            "source": "before.log",
+            "first_timestamp": None,
+            "last_timestamp": None,
+        },
+        "current": {
+            "source": "after.log",
+            "first_timestamp": None,
+            "last_timestamp": None,
+        },
+        "source_matches": False,
+        "metrics": [],
+        "metric_filter": {
+            "search": None,
+            "change": None,
+            "min_abs_delta": 0,
+            "total_count": 1,
+            "matched_count": 1,
+        },
+        "interpretation": {
+            "deltas_are_causal": False,
+            "note": "Aggregate comparison only.",
+        },
+    }
+    path = tmp_path / "invalid-comparison.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+
+    result = runner.invoke(app, ["validate-comparison", str(path)])
+
+    assert result.exit_code == 2
+    assert "does not match the number of exported metrics" in result.output
+
+
+def test_validate_comparison_cli_rejects_malformed_json(tmp_path):
+    path = tmp_path / "broken-comparison.json"
+    path.write_text('{"comparison_type":', encoding="utf-8")
+
+    result = runner.invoke(app, ["validate-comparison", str(path)])
+
+    assert result.exit_code == 2
+    assert "Validation failed" in result.output
