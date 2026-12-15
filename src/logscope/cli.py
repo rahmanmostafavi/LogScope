@@ -32,6 +32,7 @@ from logscope.exports import (
     export_timeline_html,
 )
 from logscope.incidents import correlate_incidents
+from logscope.markdown_export import export_investigation_markdown
 from logscope.parsers import iter_entries
 from logscope.root_cause import analyze_root_causes
 
@@ -393,7 +394,7 @@ def analyze_file(
             help="Write one consolidated incident investigation report as JSON.",
         ),
     ] = None,
-    root_cause_lookback: Annotated[
+    investigation_markdown: Annotated[\n        Path | None,\n        typer.Option(\n            "--investigation-markdown",\n            help="Write one consolidated incident investigation report as Markdown.",\n        ),\n    ] = None,\n    root_cause_lookback: Annotated[
         int,
         typer.Option(
             "--root-cause-lookback", min=0, help="Buckets to inspect before each incident."
@@ -447,7 +448,7 @@ def analyze_file(
     ] = 3,
 ) -> None:
     """Analyze a log file and optionally export summary and timeline reports."""
-    investigation_requested = any((investigation_html, investigation_json))
+    investigation_requested = any((investigation_html, investigation_json, investigation_markdown))
     timeline_requested = (
         any((timeline_output, timeline_csv, timeline_html)) or investigation_requested
     )
@@ -661,7 +662,7 @@ def analyze_file(
             investigation_json,
             interval=interval,
         )
-        console.print(f"[green]Investigation JSON written:[/green] {investigation_json}")
+        console.print(f"[green]Investigation JSON written:[/green] {investigation_json}")\n\n    if investigation_markdown:\n        export_investigation_markdown(\n            summary,\n            timeline or [],\n            anomalies or [],\n            incidents or [],\n            investigation_markdown,\n            interval=interval,\n        )\n        console.print(\n            f"[green]Investigation Markdown written:[/green] {investigation_markdown}"\n        )
 
 
 if __name__ == "__main__":
