@@ -44,6 +44,7 @@ from logscope.exports import (
     export_timeline_html,
 )
 from logscope.incidents import correlate_incidents
+from logscope.markdown_export import export_investigation_markdown
 from logscope.parsers import iter_entries
 from logscope.root_cause import analyze_root_causes
 
@@ -276,6 +277,8 @@ class LogScopeWindow(QMainWindow):
         self.export_investigation_html_button.clicked.connect(self._export_investigation)
         self.export_investigation_json_button = QPushButton("Investigation JSON")
         self.export_investigation_json_button.clicked.connect(self._export_investigation_json)
+        self.export_investigation_markdown_button = QPushButton("Investigation Markdown")
+        self.export_investigation_markdown_button.clicked.connect(self._export_investigation_markdown)
         for button in (
             self.run_button,
             self.clear_button,
@@ -294,6 +297,7 @@ class LogScopeWindow(QMainWindow):
             self.export_root_cause_html_button,
             self.export_investigation_html_button,
             self.export_investigation_json_button,
+            self.export_investigation_markdown_button,
         ):
             actions.addWidget(button)
         layout.addLayout(actions)
@@ -701,6 +705,28 @@ class LogScopeWindow(QMainWindow):
                 interval=getattr(self, "_analysis_interval", self.interval_input.currentText()),
             )
             self.status_label.setText(f"Investigation report saved: {path}")
+        except OSError as exc:
+            self._show_error(str(exc))
+
+    def _export_investigation_markdown(self) -> None:
+        if self._summary is None:
+            return
+        path = self._save_path(
+            "Export incident investigation",
+            "Markdown files (*.md)",
+        )
+        if path is None:
+            return
+        try:
+            export_investigation_markdown(
+                self._summary,
+                self._timeline,
+                self._anomalies,
+                self._incidents,
+                path,
+                interval=getattr(self, "_analysis_interval", self.interval_input.currentText()),
+            )
+            self.status_label.setText(f"Investigation Markdown saved: {path}")
         except OSError as exc:
             self._show_error(str(exc))
 
