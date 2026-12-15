@@ -155,7 +155,10 @@ def compare_investigations(
     ] = None,
     search: Annotated[
         str | None,
-        typer.Option("--search", help="Show metrics whose names contain this text (case-insensitive)."),
+        typer.Option(
+            "--search",
+            help="Show metrics whose names contain this text (case-insensitive).",
+        ),
     ] = None,
     change: Annotated[
         str | None,
@@ -163,7 +166,11 @@ def compare_investigations(
     ] = None,
     min_abs_delta: Annotated[
         float,
-        typer.Option("--min-abs-delta", min=0, help="Show only metrics with at least this absolute delta."),
+        typer.Option(
+            "--min-abs-delta",
+            min=0,
+            help="Show only metrics with at least this absolute delta.",
+        ),
     ] = 0,
 ) -> None:
     """Compare two version 1 investigation reports with optional metric filters."""
