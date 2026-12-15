@@ -64,9 +64,7 @@ def test_cli_builds_consolidated_investigation_report(tmp_path):
     assert payload["incidents"]["count"] == len(payload["incidents"]["items"])
     assert payload["interpretation"]["scores_are_probabilities"] is False
 
-    schema_path = (
-        Path(__file__).parents[1] / "schemas" / "investigation-report-v1.schema.json"
-    )
+    schema_path = Path(__file__).parents[1] / "schemas" / "investigation-report-v1.schema.json"
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     validator = Draft202012Validator(schema)
     errors = sorted(validator.iter_errors(payload), key=lambda error: list(error.path))
