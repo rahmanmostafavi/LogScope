@@ -155,3 +155,151 @@ def test_validate_investigation_cli_rejects_malformed_json(tmp_path):
 
     assert result.exit_code == 2
     assert "Validation failed" in result.output
+
+
+
+def test_analyze_cli_runs_end_to_end_and_exports_all_investigation_artifacts(tmp_path):
+    source = tmp_path / "service.jsonl"
+    records = []
+    for hour in range(5):
+        for minute in range(5):
+            records.append(
+                {
+                    "timestamp": f"2026-01-01T{hour:02d}:{minute * 10:02d}:00Z",
+                    "level": "INFO",
+                    "message": "routine service event",
+                    "service": "gateway",
+                }
+            )
+    records.extend(
+        [
+            {
+                "timestamp": "2026-01-01T04:50:00Z",
+                "level": "WARNING",
+                "message": "connection pool degraded <script>alert('x')</script>",
+                "service": "gateway",
+            },
+            {
+                "timestamp": "2026-01-01T04:55:00Z",
+                "level": "WARNING",
+                "message": "connection pool degraded <script>alert('x')</script>",
+                "service": "gateway",
+            },
+        ]
+    )
+    for minute in range(6):
+        records.append(
+            {
+                "timestamp": f"2026-01-01T05:{minute * 5:02d}:00Z",
+                "level": "ERROR" if minute < 4 else "CRITICAL",
+                "message": "database request failed",
+                "service": "gateway",
+            }
+        )
+    source.write_text(
+        "".join(json.dumps(record) + "\\n" for record in records),
+        encoding="utf-8",
+    )
+
+    outputs = {
+        name: tmp_path / filename
+        for name, filename in (
+            ("summary", "summary.json"),
+            ("timeline", "timeline.json"),
+            ("groups", "groups.json"),
+            ("anomalies", "anomalies.json"),
+            ("incidents", "incidents.json"),
+            ("root_cause", "root-cause.json"),
+            ("investigation", "investigation.json"),
+            ("summary_html", "summary.html"),
+            ("timeline_html", "timeline.html"),
+            ("groups_html", "groups.html"),
+            ("anomalies_html", "anomalies.html"),
+            ("incidents_html", "incidents.html"),
+            ("root_cause_html", "root-cause.html"),
+            ("investigation_html", "investigation.html"),
+        )
+    }
+    arguments = [
+        "analyze",
+        str(source),
+        "--interval",
+        "hour",
+        "--json",
+        str(outputs["summary"]),
+        "--timeline-json",
+        str(outputs["timeline"]),
+        "--groups-json",
+        str(outputs["groups"]),
+        "--anomalies-json",
+        str(outputs["anomalies"]),
+        "--incidents-json",
+        str(outputs["incidents"]),
+        "--root-cause-json",
+        str(outputs["root_cause"]),
+        "--investigation-json",
+        str(outputs["investigation"]),
+        "--html",
+        str(outputs["summary_html"]),
+        "--timeline-html",
+        str(outputs["timeline_html"]),
+        "--groups-html",
+        str(outputs["groups_html"]),
+        "--anomalies-html",
+        str(outputs["anomalies_html"]),
+        "--incidents-html",
+        str(outputs["incidents_html"]),
+        "--root-cause-html",
+        str(outputs["root_cause_html"]),
+        "--investigation-html",
+        str(outputs["investigation_html"]),
+    ]
+
+    result = runner.invoke(app, arguments)
+
+    assert result.exit_code == 0, result.output
+    assert all(path.is_file() and path.stat().st_size > 0 for path in outputs.values())
+
+    summary = json.loads(outputs["summary"].read_text(encoding="utf-8"))
+    assert summary["total_entries"] == len(records)
+    assert summary["level_counts"] == {"CRITICAL": 2, "ERROR": 4, "INFO": 25, "WARNING": 2}
+
+    timeline = json.loads(outputs["timeline"].read_text(encoding="utf-8"))
+    assert timeline["interval"] == "hour"
+    assert sum(bucket["total"] for bucket in timeline["buckets"]) == len(records)
+
+    groups = json.loads(outputs["groups"].read_text(encoding="utf-8"))
+    assert groups["groups"]
+    assert any(group["count"] >= 4 for group in groups["groups"])
+
+    anomalies = json.loads(outputs["anomalies"].read_text(encoding="utf-8"))
+    assert anomalies["anomaly_count"] == len(anomalies["anomalies"])
+    assert any(item["type"] == "error_spike" for item in anomalies["anomalies"])
+
+    incidents = json.loads(outputs["incidents"].read_text(encoding="utf-8"))
+    assert incidents["incident_count"] == len(incidents["incidents"])
+    assert incidents["incidents"]
+
+    root_cause = json.loads(outputs["root_cause"].read_text(encoding="utf-8"))
+    assert root_cause["incident_count"] == len(root_cause["incidents"])
+    assert root_cause["incidents"]
+
+    investigation = json.loads(outputs["investigation"].read_text(encoding="utf-8"))
+    assert investigation["summary"]["total_entries"] == len(records)
+    assert investigation["timeline"]["bucket_count"] == len(investigation["timeline"]["buckets"])
+    assert investigation["anomalies"]["count"] == len(investigation["anomalies"]["items"])
+    assert investigation["incidents"]["count"] == len(investigation["incidents"]["items"])
+
+    validation = runner.invoke(app, ["validate-investigation", str(outputs["investigation"])])
+    assert validation.exit_code == 0, validation.output
+
+    for html_path in (
+        outputs["groups_html"],
+        outputs["anomalies_html"],
+        outputs["incidents_html"],
+        outputs["root_cause_html"],
+        outputs["investigation_html"],
+    ):
+        html_report = html_path.read_text(encoding="utf-8")
+        assert "<script>" not in html_report
+    assert "&lt;script&gt;" in outputs["investigation_html"].read_text(encoding="utf-8")
