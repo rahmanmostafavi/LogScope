@@ -137,6 +137,77 @@ def validate_investigation(
     console.print(f"[green]Valid investigation report:[/green] {path} (schema version 1)")
 
 
+@app.command("validate-comparison")
+def validate_comparison(
+    path: Annotated[
+        Path,
+        typer.Argument(exists=True, readable=True, dir_okay=False, help="Comparison JSON file."),
+    ],
+    schema_path: Annotated[
+        Path | None,
+        typer.Option(
+            "--schema",
+            exists=True,
+            readable=True,
+            dir_okay=False,
+            help="Optional custom JSON Schema; defaults to the bundled v1 schema.",
+        ),
+    ] = None,
+) -> None:
+    """Validate a version 1 investigation comparison JSON report."""
+    from jsonschema import Draft202012Validator, SchemaError
+
+    selected_schema = (
+        schema_path
+        if schema_path is not None
+        else Path(__file__).parent / "schemas" / "comparison-report-v1.schema.json"
+    )
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        schema = json.loads(selected_schema.read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        if not isinstance(payload, dict):
+            raise ValueError("The report root must be a JSON object.")
+
+        validator = Draft202012Validator(schema)
+        errors = sorted(
+            validator.iter_errors(payload),
+            key=lambda error: (list(map(str, error.absolute_path)), error.message),
+        )
+        issues = []
+        for error in errors:
+            location = "$" + "".join(
+                f"[{part}]" if isinstance(part, int) else f".{part}" for part in error.absolute_path
+            )
+            issues.append(f"{location}: {error.message}")
+            console.print(f"[red]Invalid:[/red] {location}: {error.message}")
+
+        metric_filter = payload.get("metric_filter")
+        if isinstance(metric_filter, dict):
+            total = metric_filter.get("total_count")
+            matched = metric_filter.get("matched_count")
+            if isinstance(total, int) and isinstance(matched, int) and matched > total:
+                issue = "$.metric_filter.matched_count cannot exceed total_count."
+                issues.append(issue)
+                console.print(f"[red]Invalid:[/red] {issue}")
+            if isinstance(matched, int) and matched != len(payload.get("metrics", [])):
+                issue = (
+                    "$.metric_filter.matched_count does not match the number of exported metrics."
+                )
+                issues.append(issue)
+                console.print(f"[red]Invalid:[/red] {issue}")
+
+    except (OSError, json.JSONDecodeError, SchemaError, ValueError) as exc:
+        console.print(f"[red]Validation failed:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+    if issues:
+        console.print(f"[red]Validation failed:[/red] {len(issues)} issue(s) found.")
+        raise typer.Exit(code=2)
+
+    console.print(f"[green]Valid comparison report:[/green] {path} (schema version 1)")
+
+
 @app.command("compare-investigations")
 def compare_investigations(
     baseline_path: Annotated[
