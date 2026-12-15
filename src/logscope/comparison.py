@@ -203,7 +203,9 @@ def validate_comparison_payload(payload: dict[str, Any]) -> None:
         total = metric_filter.get("total_count")
         matched = metric_filter.get("matched_count")
         if isinstance(total, int) and isinstance(matched, int) and matched > total:
-            raise ValueError("Generated comparison report has matched_count greater than total_count.")
+            raise ValueError(
+                "Generated comparison report has matched_count greater than total_count."
+            )
         if isinstance(matched, int) and matched != len(payload.get("metrics", [])):
             raise ValueError(
                 "Generated comparison report metric_filter.matched_count does not match "
