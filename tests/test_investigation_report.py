@@ -1,5 +1,7 @@
 import json
+from pathlib import Path
 
+from jsonschema import Draft202012Validator
 from typer.testing import CliRunner
 
 from logscope.cli import app
@@ -61,3 +63,22 @@ def test_cli_builds_consolidated_investigation_report(tmp_path):
     assert payload["anomalies"]["count"] == len(payload["anomalies"]["items"])
     assert payload["incidents"]["count"] == len(payload["incidents"]["items"])
     assert payload["interpretation"]["scores_are_probabilities"] is False
+
+    schema_path = (
+        Path(__file__).parents[1] / "schemas" / "investigation-report-v1.schema.json"
+    )
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    validator = Draft202012Validator(schema)
+    errors = sorted(validator.iter_errors(payload), key=lambda error: list(error.path))
+    assert not errors, [error.message for error in errors]
+
+    assert payload["timeline"]["bucket_count"] == len(payload["timeline"]["buckets"])
+    assert payload["anomalies"]["count"] == len(payload["anomalies"]["items"])
+    assert payload["incidents"]["count"] == len(payload["incidents"]["items"])
+
+    unsupported_version = {**payload, "format_version": 2}
+    assert not validator.is_valid(unsupported_version)
+    missing_interval = {key: value for key, value in payload.items() if key != "interval"}
+    assert not validator.is_valid(missing_interval)
+    invalid_summary = {**payload, "summary": {**payload["summary"], "total_entries": "many"}}
+    assert not validator.is_valid(invalid_summary)
