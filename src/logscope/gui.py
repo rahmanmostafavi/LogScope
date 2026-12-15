@@ -34,6 +34,7 @@ from logscope.exports import (
     export_error_groups_html,
     export_incidents_html,
     export_incidents_json,
+    export_investigation_html,
     export_root_cause_html,
     export_root_cause_json,
     export_summary_csv,
@@ -270,6 +271,8 @@ class LogScopeWindow(QMainWindow):
         self.export_root_cause_json_button.clicked.connect(lambda: self._export_root_cause("json"))
         self.export_root_cause_html_button = QPushButton("Root Cause HTML")
         self.export_root_cause_html_button.clicked.connect(lambda: self._export_root_cause("html"))
+        self.export_investigation_html_button = QPushButton("Investigation HTML")
+        self.export_investigation_html_button.clicked.connect(self._export_investigation)
         for button in (
             self.run_button,
             self.clear_button,
@@ -286,6 +289,7 @@ class LogScopeWindow(QMainWindow):
             self.export_incidents_html_button,
             self.export_root_cause_json_button,
             self.export_root_cause_html_button,
+            self.export_investigation_html_button,
         ):
             actions.addWidget(button)
         layout.addLayout(actions)
@@ -383,6 +387,7 @@ class LogScopeWindow(QMainWindow):
             self.export_incidents_html_button,
             self.export_root_cause_json_button,
             self.export_root_cause_html_button,
+            self.export_investigation_html_button,
         ):
             button.setEnabled(enabled)
 
@@ -416,6 +421,7 @@ class LogScopeWindow(QMainWindow):
         self.run_button.setEnabled(False)
         self._set_export_enabled(False)
         self.status_label.setText("Analyzing…")
+        self._analysis_interval = self.interval_input.currentText()
         self._worker = AnalysisWorker(
             path,
             levels,
@@ -668,6 +674,28 @@ class LogScopeWindow(QMainWindow):
             else:
                 export_root_cause_html(self._incidents, path, source=source)
             self.status_label.setText(f"Root-cause report saved: {path}")
+        except OSError as exc:
+            self._show_error(str(exc))
+
+    def _export_investigation(self) -> None:
+        if self._summary is None:
+            return
+        path = self._save_path(
+            "Export incident investigation",
+            "HTML files (*.html)",
+        )
+        if path is None:
+            return
+        try:
+            export_investigation_html(
+                self._summary,
+                self._timeline,
+                self._anomalies,
+                self._incidents,
+                path,
+                interval=getattr(self, "_analysis_interval", self.interval_input.currentText()),
+            )
+            self.status_label.setText(f"Investigation report saved: {path}")
         except OSError as exc:
             self._show_error(str(exc))
 
