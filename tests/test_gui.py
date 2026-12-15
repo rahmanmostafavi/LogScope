@@ -38,6 +38,7 @@ def test_logscope_window_initializes_and_clears_filters():
     assert not window.export_groups_csv_button.isEnabled()
     assert not window.export_groups_html_button.isEnabled()
     assert not window.export_investigation_html_button.isEnabled()
+    assert not window.export_investigation_json_button.isEnabled()
 
 
 def test_analysis_worker_returns_filtered_entries_and_analytics(tmp_path):
@@ -161,3 +162,44 @@ def test_investigation_report_export_from_desktop(tmp_path, monkeypatch):
     assert "service&lt;script&gt;.log" in report
     assert "<script>" not in report
     assert window.status_label.text().startswith("Investigation report saved:")
+
+
+def test_investigation_json_export_from_desktop(tmp_path, monkeypatch):
+    _app()
+    window = LogScopeWindow()
+    window._summary = type(
+        "Summary",
+        (),
+        {
+            "source": "service.log",
+            "total_entries": 12,
+            "level_counts": {"ERROR": 2, "INFO": 10},
+            "first_timestamp": "2026-01-01T00:00:00Z",
+            "last_timestamp": "2026-01-01T01:00:00Z",
+            "to_dict": lambda self: {
+                "source": self.source,
+                "total_entries": self.total_entries,
+                "level_counts": self.level_counts,
+                "top_messages": [],
+                "first_timestamp": self.first_timestamp,
+                "last_timestamp": self.last_timestamp,
+            },
+        },
+    )()
+    window._timeline = [{"timestamp": "2026-01-01T00:00:00Z", "total": 12, "level_counts": {"INFO": 10, "ERROR": 2}}]
+    window._anomalies = []
+    window._incidents = []
+    window._analysis_interval = "hour"
+    output = tmp_path / "investigation.json"
+    monkeypatch.setattr(window, "_save_path", lambda *args: output)
+
+    window._export_investigation_json()
+
+    import json
+
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    assert payload["report_type"] == "logscope_incident_investigation"
+    assert payload["summary"]["total_entries"] == 12
+    assert payload["timeline"]["bucket_count"] == 1
+    assert payload["interval"] == "hour"
+    assert window.status_label.text().startswith("Investigation JSON saved:")
