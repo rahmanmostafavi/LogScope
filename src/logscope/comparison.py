@@ -144,3 +144,40 @@ def compare_investigation_reports(
             ),
         },
     }
+
+
+def filter_comparison_metrics(
+    result: dict[str, Any],
+    *,
+    search: str | None = None,
+    change: str | None = None,
+    min_abs_delta: float = 0,
+) -> dict[str, Any]:
+    """Return a comparison result with metrics narrowed by name, direction, and delta."""
+    normalized_change = change.casefold() if change else None
+    allowed_changes = {"increased", "decreased", "unchanged"}
+    if normalized_change is not None and normalized_change not in allowed_changes:
+        choices = ", ".join(sorted(allowed_changes))
+        raise ValueError(f"Change filter must be one of: {choices}.")
+    if min_abs_delta < 0:
+        raise ValueError("Minimum absolute delta cannot be negative.")
+
+    query = search.casefold().strip() if search else ""
+    all_metrics = result["metrics"]
+    matched = [
+        metric
+        for metric in all_metrics
+        if (not query or query in metric["name"].casefold())
+        and (normalized_change is None or metric["change"] == normalized_change)
+        and abs(metric["delta"]) >= min_abs_delta
+    ]
+    filtered_result = dict(result)
+    filtered_result["metrics"] = matched
+    filtered_result["metric_filter"] = {
+        "search": search,
+        "change": normalized_change,
+        "min_abs_delta": min_abs_delta,
+        "total_count": len(all_metrics),
+        "matched_count": len(matched),
+    }
+    return filtered_result
