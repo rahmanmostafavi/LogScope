@@ -158,7 +158,9 @@ def test_validate_investigation_cli_rejects_malformed_json(tmp_path):
 
 
 
-def test_analyze_cli_runs_end_to_end_and_exports_all_investigation_artifacts(tmp_path):
+def test_analyze_cli_runs_end_to_end_and_exports_all_investigation_artifacts(
+    tmp_path,
+):
     source = tmp_path / "service.jsonl"
     records = []
     for hour in range(5):
