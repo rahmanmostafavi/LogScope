@@ -314,3 +314,145 @@ def export_root_cause_html(
         "Temporal precedence does not prove causation.</p>" + "".join(sections)
     )
     Path(path).write_text(_document("LogScope Root Cause Evidence", body), encoding="utf-8")
+
+
+
+def export_investigation_html(
+    summary: AnalysisSummary,
+    timeline: list[dict[str, Any]],
+    anomalies: list[dict[str, Any]],
+    incidents: list[dict[str, Any]],
+    path: str | Path,
+    *,
+    interval: str = "hour",
+) -> None:
+    """Write a consolidated investigation report from existing analysis results."""
+    severity_rows = "".join(
+        f"<tr><td>{html.escape(level)}</td><td>{count}</td></tr>"
+        for level, count in sorted(summary.level_counts.items())
+    )
+    timeline_levels = sorted(
+        {level for bucket in timeline for level in bucket.get("level_counts", {})}
+    )
+    timeline_header = "".join(f"<th>{html.escape(level)}</th>" for level in timeline_levels)
+    timeline_rows = "".join(
+        "<tr>"
+        f"<td>{html.escape(str(bucket.get('timestamp', '')))}</td>"
+        f"<td>{bucket.get('total', 0)}</td>"
+        + "".join(
+            f"<td>{bucket.get('level_counts', {}).get(level, 0)}</td>"
+            for level in timeline_levels
+        )
+        + "</tr>"
+        for bucket in timeline
+    )
+    if not timeline_rows:
+        timeline_rows = f'<tr><td colspan="{2 + len(timeline_levels)}">No timestamped events.</td></tr>'
+
+    anomaly_rows = "".join(
+        "<tr>"
+        f"<td>{html.escape(str(item.get('timestamp', '')))}</td>"
+        f"<td>{html.escape(str(item.get('type', '')))}</td>"
+        f"<td>{html.escape(str(item.get('metric', '')))}</td>"
+        f"<td>{html.escape(str(item.get('observed', '')))}</td>"
+        f"<td>{html.escape(str(item.get('baseline_median', '')))}</td>"
+        f"<td>{html.escape(str(item.get('severity', '')))}</td>"
+        f"<td>{html.escape(str(item.get('explanation', '')))}</td>"
+        "</tr>"
+        for item in anomalies
+    )
+    if not anomaly_rows:
+        anomaly_rows = '<tr><td colspan="7">No anomalies detected.</td></tr>'
+
+    incident_sections = []
+    for incident in incidents:
+        candidate_rows = []
+        for candidate in incident.get("root_cause_candidates", []):
+            evidence = "".join(
+                f"<li>{html.escape(str(reason))}</li>"
+                for reason in candidate.get("evidence", [])
+            )
+            context = ", ".join(
+                f"{html.escape(str(key))}={html.escape(str(value))}"
+                for key, value in candidate.get("context", {}).items()
+            )
+            levels = ", ".join(
+                f"{html.escape(str(level))}: {count}"
+                for level, count in candidate.get("level_counts", {}).items()
+            )
+            candidate_rows.append(
+                "<tr>"
+                f"<td>{html.escape(str(candidate.get('temporal_position', '')))}</td>"
+                f"<td>{candidate.get('evidence_score', '')}/100</td>"
+                f"<td>{html.escape(str(candidate.get('first_timestamp', '')))}</td>"
+                f"<td>{candidate.get('count', '')}</td>"
+                f"<td>{html.escape(levels)}</td>"
+                f"<td>{html.escape(str(candidate.get('message', '')))}"
+                f"<br>{context}</td>"
+                f"<td><ul>{evidence}</ul></td>"
+                "</tr>"
+            )
+        if not candidate_rows:
+            candidate_rows.append(
+                '<tr><td colspan="7">No usable root-cause evidence candidates.</td></tr>'
+            )
+        incident_sections.append(
+            f"<h3>{html.escape(str(incident.get('incident_id', 'Incident')))} — "
+            f"{html.escape(str(incident.get('severity', 'unknown')).upper())} "
+            f"({incident.get('score', '')}/100)</h3>"
+            f"<p>{html.escape(str(incident.get('start_timestamp', '')))} – "
+            f"{html.escape(str(incident.get('end_timestamp', '')))}; "
+            f"{html.escape(str(incident.get('summary', '')))}</p>"
+            f"<p>Root-cause evidence status: "
+            f"{html.escape(str(incident.get('root_cause_status', 'unknown')))}</p>"
+            "<table><tr><th>Position</th><th>Evidence score</th><th>First seen</th>"
+            "<th>Count</th><th>Levels</th><th>Message / context</th><th>Evidence</th></tr>"
+            f"{''.join(candidate_rows)}</table>"
+            f"<p>{html.escape(str(incident.get('causality_note', '')))} "
+            f"{html.escape(str(incident.get('root_cause_note', '')))}</p>"
+        )
+
+    incident_table_rows = "".join(
+        "<tr>"
+        f"<td>{html.escape(str(item.get('incident_id', '')))}</td>"
+        f"<td>{html.escape(str(item.get('start_timestamp', '')))}</td>"
+        f"<td>{html.escape(str(item.get('end_timestamp', '')))}</td>"
+        f"<td>{item.get('signal_count', '')}</td>"
+        f"<td>{item.get('score', '')}</td>"
+        f"<td>{html.escape(str(item.get('severity', '')))}</td>"
+        f"<td>{html.escape(', '.join(item.get('anomaly_types', [])))}</td>"
+        "</tr>"
+        for item in incidents
+    )
+    if not incident_table_rows:
+        incident_table_rows = '<tr><td colspan="7">No correlated incidents.</td></tr>'
+
+    body = (
+        f"<p>Source: <code>{html.escape(summary.source)}</code></p>"
+        f"<p>Analysis interval: {html.escape(interval)}; "
+        f"total entries: <strong>{summary.total_entries}</strong>; "
+        f"anomalies: <strong>{len(anomalies)}</strong>; "
+        f"incidents: <strong>{len(incidents)}</strong></p>"
+        "<h2>1. Executive summary</h2>"
+        f"<p>First timestamp: {html.escape(summary.first_timestamp or 'N/A')}; "
+        f"last timestamp: {html.escape(summary.last_timestamp or 'N/A')}.</p>"
+        "<table><tr><th>Severity</th><th>Count</th></tr>"
+        f"{severity_rows or '<tr><td colspan="2">No entries.</td></tr>'}</table>"
+        "<h2>2. Event timeline</h2>"
+        "<table><tr><th>Timestamp</th><th>Total</th>"
+        f"{timeline_header}</tr>{timeline_rows}</table>"
+        "<h2>3. Detected anomalies</h2>"
+        "<table><tr><th>Time</th><th>Type</th><th>Metric</th><th>Observed</th>"
+        "<th>Baseline</th><th>Severity</th><th>Explanation</th></tr>"
+        f"{anomaly_rows}</table>"
+        "<h2>4. Correlated incidents</h2>"
+        "<table><tr><th>Incident</th><th>Start</th><th>End</th><th>Signals</th>"
+        "<th>Score</th><th>Severity</th><th>Anomaly types</th></tr>"
+        f"{incident_table_rows}</table>"
+        "<h2>5. Root-cause evidence review</h2>"
+        + "".join(incident_sections)
+        + "<p><strong>Interpretation:</strong> Scores are heuristic triage aids, not "
+        "causal probabilities. Temporal precedence and correlation do not prove causation. "
+        "Validate candidates against traces, deployments, metrics, and operational context.</p>"
+    )
+    Path(path).write_text(_document("LogScope Incident Investigation Report", body), encoding="utf-8")
