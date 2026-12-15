@@ -42,8 +42,7 @@ def export_investigation_markdown(
         "|---|---:|",
     ]
     lines.extend(
-        f"| {_cell(level)} | {count} |"
-        for level, count in sorted(summary.level_counts.items())
+        f"| {_cell(level)} | {count} |" for level, count in sorted(summary.level_counts.items())
     )
     if not summary.level_counts:
         lines.append("| No entries | 0 |")
@@ -64,10 +63,13 @@ def export_investigation_markdown(
         ]
     )
     for bucket in timeline:
-        breakdown = ", ".join(
-            f"{_cell(level)}: {count}"
-            for level, count in sorted(bucket.get("level_counts", {}).items())
-        ) or "—"
+        breakdown = (
+            ", ".join(
+                f"{_cell(level)}: {count}"
+                for level, count in sorted(bucket.get("level_counts", {}).items())
+            )
+            or "—"
+        )
         timestamp = _cell(bucket.get("timestamp", ""))
         total = bucket.get("total", 0)
         lines.append(f"| {timestamp} | {total} | {breakdown} |")
@@ -126,9 +128,7 @@ def export_investigation_markdown(
     for incident in incidents:
         incident_id = _cell(incident.get("incident_id", "Incident"))
         evidence_status = _cell(incident.get("root_cause_status", "unknown"))
-        review_note = _cell(
-            incident.get("root_cause_note", "No interpretation available.")
-        )
+        review_note = _cell(incident.get("root_cause_note", "No interpretation available."))
         lines.extend(
             [
                 f"### {incident_id}",
@@ -160,9 +160,7 @@ def export_investigation_markdown(
             message = _cell(candidate.get("message", ""))
             if context:
                 message = f"{message} ({context})"
-            evidence = "; ".join(
-                _cell(reason) for reason in candidate.get("evidence", [])
-            )
+            evidence = "; ".join(_cell(reason) for reason in candidate.get("evidence", []))
             cells = [
                 _cell(candidate.get("temporal_position", "")),
                 str(candidate.get("evidence_score", "")),
