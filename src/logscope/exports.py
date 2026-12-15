@@ -527,8 +527,16 @@ def export_comparison_html(result: dict[str, Any], path: str | Path) -> None:
         if not result["source_matches"]
         else ""
     )
+    metric_filter = result.get("metric_filter")
+    filter_summary = ""
+    if metric_filter:
+        filter_summary = (
+            f"<p>Metrics shown: {metric_filter['matched_count']} / "
+            f"{metric_filter['total_count']}</p>"
+        )
     body = (
         f"<p>Interval: {html.escape(str(result['interval']))}</p>"
+        f"{filter_summary}"
         "<h2>Baseline report</h2>"
         f"<p>Source: <code>{html.escape(str(baseline['source']))}</code><br>"
         f"Range: {html.escape(str(baseline['first_timestamp'] or 'N/A'))} – "
