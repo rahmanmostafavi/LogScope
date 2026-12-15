@@ -669,7 +669,20 @@ def analyze_file(
             investigation_json,
             interval=interval,
         )
-        console.print(f"[green]Investigation JSON written:[/green] {investigation_json}")\n\n    if investigation_markdown:\n        export_investigation_markdown(\n            summary,\n            timeline or [],\n            anomalies or [],\n            incidents or [],\n            investigation_markdown,\n            interval=interval,\n        )\n        console.print(\n            f"[green]Investigation Markdown written:[/green] {investigation_markdown}"\n        )
+        console.print(f"[green]Investigation JSON written:[/green] {investigation_json}")
+
+    if investigation_markdown:
+        export_investigation_markdown(
+            summary,
+            timeline or [],
+            anomalies or [],
+            incidents or [],
+            investigation_markdown,
+            interval=interval,
+        )
+        console.print(
+            f"[green]Investigation Markdown written:[/green] {investigation_markdown}"
+        )
 
 
 if __name__ == "__main__":
