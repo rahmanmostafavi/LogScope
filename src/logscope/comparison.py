@@ -27,7 +27,11 @@ def _load_report(path: str | Path) -> dict[str, Any]:
             f"{report_path}: invalid investigation report at {location}: {error.message}"
         )
     for label, declared, items in (
-        ("timeline.bucket_count", payload["timeline"]["bucket_count"], payload["timeline"]["buckets"]),
+        (
+            "timeline.bucket_count",
+            payload["timeline"]["bucket_count"],
+            payload["timeline"]["buckets"],
+        ),
         ("anomalies.count", payload["anomalies"]["count"], payload["anomalies"]["items"]),
         ("incidents.count", payload["incidents"]["count"], payload["incidents"]["items"]),
     ):
@@ -79,8 +83,16 @@ def compare_investigation_reports(
     baseline_incidents = baseline["incidents"]["items"]
     current_incidents = current["incidents"]["items"]
     metrics = [
-        _metric("summary.total_entries", baseline["summary"]["total_entries"], current["summary"]["total_entries"]),
-        _metric("timeline.bucket_count", baseline["timeline"]["bucket_count"], current["timeline"]["bucket_count"]),
+        _metric(
+            "summary.total_entries",
+            baseline["summary"]["total_entries"],
+            current["summary"]["total_entries"],
+        ),
+        _metric(
+            "timeline.bucket_count",
+            baseline["timeline"]["bucket_count"],
+            current["timeline"]["bucket_count"],
+        ),
         _metric("anomalies.count", len(baseline_anomalies), len(current_anomalies)),
         _metric("incidents.count", len(baseline_incidents), len(current_incidents)),
     ]
@@ -92,7 +104,11 @@ def compare_investigation_reports(
         ("anomalies.severity", "severity", baseline_anomalies, current_anomalies),
         ("incidents.severity", "severity", baseline_incidents, current_incidents),
     ):
-        metrics.extend(_distribution_metrics(prefix, _distribution(before, field), _distribution(after, field)))
+        metrics.extend(
+            _distribution_metrics(
+                prefix, _distribution(before, field), _distribution(after, field)
+            )
+        )
 
     def root_cause_counts(report: dict[str, Any]) -> tuple[dict[str, int], int]:
         incidents = report["incidents"]["items"]
