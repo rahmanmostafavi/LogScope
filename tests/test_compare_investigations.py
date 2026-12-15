@@ -105,4 +105,4 @@ def test_compare_investigations_rejects_invalid_report_count(tmp_path):
     result = runner.invoke(app, ["compare-investigations", str(baseline), str(current)])
 
     assert result.exit_code == 2
-    assert "invalid investigation report" in result.output
+    assert "anomalies.count declares 1" in result.output
