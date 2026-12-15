@@ -153,9 +153,7 @@ def test_compare_investigations_filters_metrics(tmp_path):
     current = tmp_path / "current.json"
     output = tmp_path / "filtered-comparison.json"
     first = _report(100, 5, None, None, "2026-01-01T00:00:00Z", "2026-01-01T00:59:59Z")
-    second = _report(
-        140, 12, "error_spike", "high", "2026-01-02T00:00:00Z", "2026-01-02T00:59:59Z"
-    )
+    second = _report(140, 12, "error_spike", "high", "2026-01-02T00:00:00Z", "2026-01-02T00:59:59Z")
     baseline.write_text(json.dumps(first), encoding="utf-8")
     current.write_text(json.dumps(second), encoding="utf-8")
 
