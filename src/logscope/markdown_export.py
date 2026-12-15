@@ -6,7 +6,7 @@ from logscope.models import AnalysisSummary
 
 def _cell(value: Any) -> str:
     """Escape untrusted values for a Markdown table cell."""
-    return str(value if value is not None else "").replace("|", "\\|").replace("\\r", " ").replace("\\n", " ")
+    return str(value if value is not None else "").replace("|", "\\|").replace("\r", " ").replace("\n", " ")
 
 
 def export_investigation_markdown(
@@ -133,4 +133,4 @@ def export_investigation_markdown(
         "against traces, deployments, metrics, and operational context.",
         "",
     ])
-    Path(path).write_text("\\n".join(lines), encoding="utf-8")
+    Path(path).write_text("\n".join(lines), encoding="utf-8")
