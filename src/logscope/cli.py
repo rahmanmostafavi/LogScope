@@ -17,6 +17,7 @@ from logscope.exports import (
     export_incidents_html,
     export_incidents_json,
     export_investigation_html,
+    export_investigation_json,
     export_root_cause_html,
     export_root_cause_json,
     export_summary_csv,
@@ -144,6 +145,13 @@ def analyze_file(
             help="Write one consolidated incident investigation report as HTML.",
         ),
     ] = None,
+    investigation_json: Annotated[
+        Path | None,
+        typer.Option(
+            "--investigation-json",
+            help="Write one consolidated incident investigation report as JSON.",
+        ),
+    ] = None,
     root_cause_lookback: Annotated[
         int,
         typer.Option(
@@ -198,7 +206,7 @@ def analyze_file(
     ] = 3,
 ) -> None:
     """Analyze a log file and optionally export summary and timeline reports."""
-    investigation_requested = investigation_html is not None
+    investigation_requested = any((investigation_html, investigation_json))
     timeline_requested = (
         any((timeline_output, timeline_csv, timeline_html)) or investigation_requested
     )
@@ -402,6 +410,17 @@ def analyze_file(
             interval=interval,
         )
         console.print(f"[green]Investigation report written:[/green] {investigation_html}")
+
+    if investigation_json:
+        export_investigation_json(
+            summary,
+            timeline or [],
+            anomalies or [],
+            incidents or [],
+            investigation_json,
+            interval=interval,
+        )
+        console.print(f"[green]Investigation JSON written:[/green] {investigation_json}")
 
 
 if __name__ == "__main__":
