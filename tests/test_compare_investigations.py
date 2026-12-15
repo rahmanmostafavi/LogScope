@@ -266,6 +266,7 @@ def test_compare_investigations_validates_before_writing_json(tmp_path, monkeypa
     baseline = tmp_path / "baseline.json"
     current = tmp_path / "current.json"
     output = tmp_path / "comparison.json"
+    html_output = tmp_path / "comparison.html"
     baseline.write_text(
         json.dumps(_report(100, 5, None, None, "2026-01-01T00:00:00Z", "2026-01-01T00:59:59Z")),
         encoding="utf-8",
@@ -283,9 +284,85 @@ def test_compare_investigations_validates_before_writing_json(tmp_path, monkeypa
     monkeypatch.setattr(cli, "validate_comparison_payload", reject_payload)
     result = runner.invoke(
         app,
-        ["compare-investigations", str(baseline), str(current), "--json", str(output)],
+        [
+            "compare-investigations",
+            str(baseline),
+            str(current),
+            "--json",
+            str(output),
+            "--html",
+            str(html_output),
+        ],
     )
 
     assert result.exit_code == 2
     assert "synthetic schema validation failure" in result.output
     assert not output.exists()
+    assert not html_output.exists()
+
+
+def test_validate_comparison_payload_accepts_filtered_report(tmp_path):
+    from logscope.comparison import (
+        compare_investigation_reports,
+        filter_comparison_metrics,
+        validate_comparison_payload,
+    )
+
+    baseline = tmp_path / "baseline.json"
+    current = tmp_path / "current.json"
+    baseline.write_text(
+        json.dumps(_report(100, 5, None, None, "2026-01-01T00:00:00Z", "2026-01-01T00:59:59Z")),
+        encoding="utf-8",
+    )
+    current.write_text(
+        json.dumps(
+            _report(140, 12, "error_spike", "high", "2026-01-02T00:00:00Z", "2026-01-02T00:59:59Z")
+        ),
+        encoding="utf-8",
+    )
+
+    payload = filter_comparison_metrics(
+        compare_investigation_reports(baseline, current),
+        search="summary.level",
+        change="increased",
+    )
+
+    validate_comparison_payload(payload)
+
+
+def test_validate_comparison_payload_rejects_metric_count_mismatch():
+    import pytest
+
+    from logscope.comparison import validate_comparison_payload
+
+    payload = {
+        "comparison_type": "logscope_investigation_comparison",
+        "format_version": 1,
+        "interval": "hour",
+        "baseline": {
+            "source": "before.log",
+            "first_timestamp": None,
+            "last_timestamp": None,
+        },
+        "current": {
+            "source": "after.log",
+            "first_timestamp": None,
+            "last_timestamp": None,
+        },
+        "source_matches": False,
+        "metrics": [],
+        "metric_filter": {
+            "search": None,
+            "change": None,
+            "min_abs_delta": 0,
+            "total_count": 1,
+            "matched_count": 1,
+        },
+        "interpretation": {
+            "deltas_are_causal": False,
+            "note": "Aggregate comparison only.",
+        },
+    }
+
+    with pytest.raises(ValueError, match="matched_count"):
+        validate_comparison_payload(payload)
