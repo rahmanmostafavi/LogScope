@@ -211,6 +211,7 @@ def test_investigation_json_export_from_desktop(tmp_path, monkeypatch):
     assert payload["interval"] == "hour"
     assert window.status_label.text().startswith("Investigation JSON saved:")
 
+
 def test_investigation_markdown_export_from_desktop(tmp_path, monkeypatch):
     _app()
     window = LogScopeWindow()
