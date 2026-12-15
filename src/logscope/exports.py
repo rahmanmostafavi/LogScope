@@ -347,7 +347,9 @@ def export_investigation_html(
         for bucket in timeline
     )
     if not timeline_rows:
-        timeline_rows = f'<tr><td colspan="{2 + len(timeline_levels)}">No timestamped events.</td></tr>'
+        timeline_rows = (
+            f'<tr><td colspan="{2 + len(timeline_levels)}">No timestamped events.</td></tr>'
+        )
 
     anomaly_rows = "".join(
         "<tr>"
@@ -455,4 +457,5 @@ def export_investigation_html(
         "causal probabilities. Temporal precedence and correlation do not prove causation. "
         "Validate candidates against traces, deployments, metrics, and operational context.</p>"
     )
-    Path(path).write_text(_document("LogScope Incident Investigation Report", body), encoding="utf-8")
+    document = _document("LogScope Incident Investigation Report", body)
+    Path(path).write_text(document, encoding="utf-8")
