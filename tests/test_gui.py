@@ -37,6 +37,7 @@ def test_logscope_window_initializes_and_clears_filters():
     assert not window.export_groups_json_button.isEnabled()
     assert not window.export_groups_csv_button.isEnabled()
     assert not window.export_groups_html_button.isEnabled()
+    assert not window.export_investigation_html_button.isEnabled()
 
 
 def test_analysis_worker_returns_filtered_entries_and_analytics(tmp_path):
@@ -129,3 +130,35 @@ def test_error_group_export_buttons_enable_after_analysis_results():
     assert window.export_anomalies_html_button.isEnabled()
     assert window.export_incidents_json_button.isEnabled()
     assert window.export_incidents_html_button.isEnabled()
+
+
+
+def test_investigation_report_export_from_desktop(tmp_path, monkeypatch):
+    _app()
+    window = LogScopeWindow()
+    window._summary = type(
+        "Summary",
+        (),
+        {
+            "source": "service<script>.log",
+            "total_entries": 0,
+            "level_counts": {},
+            "first_timestamp": None,
+            "last_timestamp": None,
+        },
+    )()
+    window._timeline = []
+    window._anomalies = []
+    window._incidents = []
+    window._analysis_interval = "day"
+    output = tmp_path / "investigation.html"
+    monkeypatch.setattr(window, "_save_path", lambda *args: output)
+
+    window._export_investigation()
+
+    report = output.read_text(encoding="utf-8")
+    assert "LogScope Incident Investigation Report" in report
+    assert "Analysis interval: day" in report
+    assert "service&lt;script&gt;.log" in report
+    assert "<script>" not in report
+    assert window.status_label.text().startswith("Investigation report saved:")
