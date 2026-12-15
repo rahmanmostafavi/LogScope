@@ -186,7 +186,13 @@ def test_investigation_json_export_from_desktop(tmp_path, monkeypatch):
             },
         },
     )()
-    window._timeline = [{"timestamp": "2026-01-01T00:00:00Z", "total": 12, "level_counts": {"INFO": 10, "ERROR": 2}}]
+    window._timeline = [
+        {
+            "timestamp": "2026-01-01T00:00:00Z",
+            "total": 12,
+            "level_counts": {"INFO": 10, "ERROR": 2},
+        }
+    ]
     window._anomalies = []
     window._incidents = []
     window._analysis_interval = "hour"
