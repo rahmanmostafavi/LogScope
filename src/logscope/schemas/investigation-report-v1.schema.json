@@ -1,0 +1,343 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/rahmanmostafavi/LogScope/main/schemas/investigation-report-v1.schema.json",
+  "title": "LogScope Incident Investigation Report v1",
+  "description": "Version 1 contract for consolidated LogScope investigation JSON exports. Unknown properties are permitted for additive forward-compatible extensions.",
+  "type": "object",
+  "required": [
+    "report_type",
+    "format_version",
+    "source",
+    "interval",
+    "summary",
+    "timeline",
+    "anomalies",
+    "incidents",
+    "interpretation"
+  ],
+  "properties": {
+    "report_type": {
+      "const": "logscope_incident_investigation"
+    },
+    "format_version": {
+      "const": 1
+    },
+    "source": {
+      "type": "string"
+    },
+    "interval": {
+      "type": "string",
+      "enum": [
+        "minute",
+        "hour",
+        "day"
+      ]
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "source",
+        "total_entries",
+        "level_counts",
+        "top_messages",
+        "first_timestamp",
+        "last_timestamp"
+      ],
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "total_entries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "level_counts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "top_messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "message",
+              "count"
+            ],
+            "properties": {
+              "message": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "first_timestamp": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "last_timestamp": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "timeline": {
+      "type": "object",
+      "required": [
+        "bucket_count",
+        "buckets"
+      ],
+      "properties": {
+        "bucket_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "buckets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "timestamp",
+              "total",
+              "level_counts"
+            ],
+            "properties": {
+              "timestamp": {
+                "type": "string"
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "level_counts": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "anomalies": {
+      "type": "object",
+      "required": [
+        "count",
+        "items"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "timestamp",
+              "type",
+              "metric",
+              "observed",
+              "baseline_median",
+              "threshold",
+              "baseline_mode",
+              "baseline_samples",
+              "score",
+              "severity",
+              "explanation",
+              "message"
+            ],
+            "properties": {
+              "timestamp": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "metric": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "number"
+              },
+              "baseline_median": {
+                "type": "number"
+              },
+              "threshold": {
+                "type": "number"
+              },
+              "baseline_mode": {
+                "type": "string",
+                "enum": [
+                  "rolling",
+                  "seasonal"
+                ]
+              },
+              "baseline_samples": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "score": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "medium",
+                  "high",
+                  "critical"
+                ]
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "incidents": {
+      "type": "object",
+      "required": [
+        "count",
+        "items"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "incident_id",
+              "start_timestamp",
+              "end_timestamp",
+              "duration_buckets",
+              "signal_count",
+              "anomaly_types",
+              "groups",
+              "score",
+              "severity",
+              "summary",
+              "correlation_basis",
+              "causality_note",
+              "signals"
+            ],
+            "properties": {
+              "incident_id": {
+                "type": "string"
+              },
+              "start_timestamp": {
+                "type": "string"
+              },
+              "end_timestamp": {
+                "type": "string"
+              },
+              "duration_buckets": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "signal_count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "anomaly_types": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "groups": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "score": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "medium",
+                  "high",
+                  "critical"
+                ]
+              },
+              "summary": {
+                "type": "string"
+              },
+              "correlation_basis": {
+                "type": "string"
+              },
+              "causality_note": {
+                "type": "string"
+              },
+              "signals": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "interpretation": {
+      "type": "object",
+      "required": [
+        "scores_are_probabilities",
+        "temporal_correlation_proves_causation",
+        "note"
+      ],
+      "properties": {
+        "scores_are_probabilities": {
+          "const": false
+        },
+        "temporal_correlation_proves_causation": {
+          "const": false
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}
