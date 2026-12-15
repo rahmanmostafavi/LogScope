@@ -39,6 +39,7 @@ def test_logscope_window_initializes_and_clears_filters():
     assert not window.export_groups_html_button.isEnabled()
     assert not window.export_investigation_html_button.isEnabled()
     assert not window.export_investigation_json_button.isEnabled()
+    assert not window.export_investigation_markdown_button.isEnabled()
 
 
 def test_analysis_worker_returns_filtered_entries_and_analytics(tmp_path):
@@ -209,3 +210,39 @@ def test_investigation_json_export_from_desktop(tmp_path, monkeypatch):
     assert payload["timeline"]["bucket_count"] == 1
     assert payload["interval"] == "hour"
     assert window.status_label.text().startswith("Investigation JSON saved:")
+
+
+
+def test_investigation_markdown_export_from_desktop(tmp_path, monkeypatch):
+    _app()
+    window = LogScopeWindow()
+    window._summary = type(
+        "Summary",
+        (),
+        {
+            "source": "service|production.log",
+            "total_entries": 2,
+            "level_counts": {"ERROR": 1, "INFO": 1},
+            "first_timestamp": "2026-01-01T00:00:00Z",
+            "last_timestamp": "2026-01-01T01:00:00Z",
+            "top_messages": [("database timeout", 1)],
+        },
+    )()
+    window._timeline = [
+        {"timestamp": "2026-01-01T00:00:00Z", "total": 2, "level_counts": {"ERROR": 1, "INFO": 1}}
+    ]
+    window._anomalies = []
+    window._incidents = []
+    window._analysis_interval = "hour"
+    output = tmp_path / "investigation.md"
+    monkeypatch.setattr(window, "_save_path", lambda *args: output)
+
+    window._export_investigation_markdown()
+
+    report = output.read_text(encoding="utf-8")
+    assert "# LogScope Incident Investigation Report" in report
+    assert "- **Analysis interval:** hour" in report
+    assert "service\\|production.log" in report
+    assert "database timeout" in report
+    assert "Temporal correlation and precedence do not prove causation." in report
+    assert window.status_label.text().startswith("Investigation Markdown saved:")
