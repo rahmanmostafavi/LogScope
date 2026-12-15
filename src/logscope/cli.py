@@ -8,7 +8,7 @@ from rich.console import Console
 from rich.table import Table
 
 from logscope.analytics import build_error_groups, build_timeline, detect_anomalies
-from logscope.comparison import compare_investigation_reports
+from logscope.comparison import compare_investigation_reports, filter_comparison_metrics
 from logscope.engine import analyze, filter_entries
 from logscope.exports import (
     export_anomalies_html,
@@ -153,10 +153,25 @@ def compare_investigations(
     html_output: Annotated[
         Path | None, typer.Option("--html", help="Write comparison HTML to this path.")
     ] = None,
+    search: Annotated[
+        str | None,
+        typer.Option("--search", help="Show metrics whose names contain this text (case-insensitive)."),
+    ] = None,
+    change: Annotated[
+        str | None,
+        typer.Option("--change", help="Filter by increased, decreased, or unchanged."),
+    ] = None,
+    min_abs_delta: Annotated[
+        float,
+        typer.Option("--min-abs-delta", min=0, help="Show only metrics with at least this absolute delta."),
+    ] = 0,
 ) -> None:
-    """Compare two version 1 investigation reports."""
+    """Compare two version 1 investigation reports with optional metric filters."""
     try:
         result = compare_investigation_reports(baseline_path, current_path)
+        result = filter_comparison_metrics(
+            result, search=search, change=change, min_abs_delta=min_abs_delta
+        )
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         console.print(f"[red]Comparison failed:[/red] {exc}")
         raise typer.Exit(code=2) from exc
@@ -175,6 +190,10 @@ def compare_investigations(
             f"{item['delta']:+}",
             item["change"],
         )
+    console.print(
+        f"Metrics shown: {result['metric_filter']['matched_count']} / "
+        f"{result['metric_filter']['total_count']}"
+    )
     console.print(f"Interval: {result['interval']}")
     console.print(
         f"Baseline: {result['baseline']['first_timestamp']} – "
