@@ -258,3 +258,34 @@ def test_validate_comparison_cli_rejects_malformed_json(tmp_path):
 
     assert result.exit_code == 2
     assert "Validation failed" in result.output
+
+
+def test_compare_investigations_validates_before_writing_json(tmp_path, monkeypatch):
+    import logscope.cli as cli
+
+    baseline = tmp_path / "baseline.json"
+    current = tmp_path / "current.json"
+    output = tmp_path / "comparison.json"
+    baseline.write_text(
+        json.dumps(_report(100, 5, None, None, "2026-01-01T00:00:00Z", "2026-01-01T00:59:59Z")),
+        encoding="utf-8",
+    )
+    current.write_text(
+        json.dumps(
+            _report(140, 12, "error_spike", "high", "2026-01-02T00:00:00Z", "2026-01-02T00:59:59Z")
+        ),
+        encoding="utf-8",
+    )
+
+    def reject_payload(_payload):
+        raise ValueError("synthetic schema validation failure")
+
+    monkeypatch.setattr(cli, "validate_comparison_payload", reject_payload)
+    result = runner.invoke(
+        app,
+        ["compare-investigations", str(baseline), str(current), "--json", str(output)],
+    )
+
+    assert result.exit_code == 2
+    assert "synthetic schema validation failure" in result.output
+    assert not output.exists()
