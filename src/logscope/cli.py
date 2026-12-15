@@ -13,6 +13,7 @@ from logscope.engine import analyze, filter_entries
 from logscope.exports import (
     export_anomalies_html,
     export_anomalies_json,
+    export_comparison_html,
     export_error_groups_csv,
     export_error_groups_html,
     export_incidents_html,
@@ -149,6 +150,9 @@ def compare_investigations(
     json_output: Annotated[
         Path | None, typer.Option("--json", help="Write comparison JSON to this path.")
     ] = None,
+    html_output: Annotated[
+        Path | None, typer.Option("--html", help="Write comparison HTML to this path.")
+    ] = None,
 ) -> None:
     """Compare two version 1 investigation reports."""
     try:
@@ -186,6 +190,9 @@ def compare_investigations(
     if json_output:
         json_output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
         console.print(f"[green]Comparison JSON written:[/green] {json_output}")
+    if html_output:
+        export_comparison_html(result, html_output)
+        console.print(f"[green]Comparison HTML written:[/green] {html_output}")
 
 
 @app.command("analyze")
