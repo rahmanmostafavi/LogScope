@@ -122,8 +122,11 @@ Use `--investigation-html` and/or `--investigation-json` in the CLI to generate 
 Use `compare-investigations` to compare two validated version 1 JSON reports:
 
 ```powershell
-uv run logscope compare-investigations previous-report.json current-report.json --json comparison.json
+uv run logscope compare-investigations previous-report.json current-report.json --json comparison.json --html comparison.html
+uv run logscope compare-investigations previous-report.json current-report.json --search summary.level --change increased --min-abs-delta 5 --json filtered-comparison.json
 ```
+
+Use `--search` for a case-insensitive substring match against metric names, `--change` to select `increased`, `decreased`, or `unchanged`, and `--min-abs-delta` to require a minimum absolute difference. Filters are combined with AND logic. The terminal, JSON, and HTML outputs contain the matching metrics; JSON and HTML also report how many metrics matched out of the total.
 
 The first report is the baseline and the second is the current snapshot. Reports must use the same timeline interval. The comparison includes total entries, timeline buckets, severity counts, anomaly counts by type and severity, incident counts by severity, and root-cause evidence status/candidate counts when present. It reports absolute deltas and identifies increases, decreases, or unchanged values. Different source labels are allowed but produce a warning. Both reports are checked against the bundled v1 schema and their declared array counts are verified. Use `--json` and/or `--html` to save machine-readable or standalone HTML output. The HTML report escapes source labels and report-derived text. Use comparable time windows, filters, and collection coverage; differences are descriptive and do not establish causation.
 
