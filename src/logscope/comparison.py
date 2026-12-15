@@ -20,8 +20,7 @@ def _load_report(path: str | Path) -> dict[str, Any]:
     if errors:
         error = errors[0]
         location = "$" + "".join(
-            f"[{part}]" if isinstance(part, int) else f".{part}"
-            for part in error.absolute_path
+            f"[{part}]" if isinstance(part, int) else f".{part}" for part in error.absolute_path
         )
         raise ValueError(
             f"{report_path}: invalid investigation report at {location}: {error.message}"
@@ -96,18 +95,18 @@ def compare_investigation_reports(
         _metric("anomalies.count", len(baseline_anomalies), len(current_anomalies)),
         _metric("incidents.count", len(baseline_incidents), len(current_incidents)),
     ]
-    metrics.extend(_distribution_metrics(
-        "summary.level", baseline["summary"]["level_counts"], current["summary"]["level_counts"]
-    ))
+    metrics.extend(
+        _distribution_metrics(
+            "summary.level", baseline["summary"]["level_counts"], current["summary"]["level_counts"]
+        )
+    )
     for prefix, field, before, after in (
         ("anomalies.type", "type", baseline_anomalies, current_anomalies),
         ("anomalies.severity", "severity", baseline_anomalies, current_anomalies),
         ("incidents.severity", "severity", baseline_incidents, current_incidents),
     ):
         metrics.extend(
-            _distribution_metrics(
-                prefix, _distribution(before, field), _distribution(after, field)
-            )
+            _distribution_metrics(prefix, _distribution(before, field), _distribution(after, field))
         )
 
     def root_cause_counts(report: dict[str, Any]) -> tuple[dict[str, int], int]:
