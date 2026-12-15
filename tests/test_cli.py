@@ -337,3 +337,32 @@ def test_analyze_cli_enables_seasonal_anomaly_detection(tmp_path):
     assert "<th>Baseline mode</th>" in html_report
     assert "<th>Baseline samples</th>" in html_report
     assert "seasonal" in html_report
+
+
+def test_analyze_cli_preserves_mixed_jsonl_records_and_utf8_bom(tmp_path):
+    log_file = tmp_path / "mixed.jsonl"
+    log_file.write_text(
+        '\ufeff{"timestamp":"2026-01-01T10:00:00Z","level":"INFO","message":"valid event"}\n'
+        '\n'
+        'not-json ERROR malformed event\n'
+        '42\n'
+        '{"timestamp":"2026-01-01T10:05:00Z","level":"warn","message":"warning event"}\n',
+        encoding="utf-8",
+    )
+    output = tmp_path / "mixed-summary.json"
+
+    result = runner.invoke(app, ["analyze", str(log_file), "--json", str(output)])
+
+    assert result.exit_code == 0, result.output
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["total_entries"] == 4
+    assert report["level_counts"] == {
+        "ERROR": 1,
+        "INFO": 1,
+        "UNKNOWN": 1,
+        "WARNING": 1,
+    }
+    messages = {item["message"] for item in report["top_messages"]}
+    assert "not-json ERROR malformed event" in messages
+    assert "42" in messages
+
