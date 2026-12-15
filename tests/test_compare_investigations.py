@@ -10,32 +10,55 @@ runner = CliRunner()
 def _report(total, errors, anomaly_type, incident_severity, first, last):
     anomalies = []
     if anomaly_type:
-        anomalies.append({
-            "timestamp": last, "type": anomaly_type, "metric": "error_count",
-            "observed": 5, "baseline_median": 1, "threshold": 3,
-            "baseline_mode": "rolling", "baseline_samples": 5, "score": 75,
-            "severity": "high", "explanation": "Synthetic test finding.",
-            "message": "database timeout",
-        })
+        anomalies.append(
+            {
+                "timestamp": last,
+                "type": anomaly_type,
+                "metric": "error_count",
+                "observed": 5,
+                "baseline_median": 1,
+                "threshold": 3,
+                "baseline_mode": "rolling",
+                "baseline_samples": 5,
+                "score": 75,
+                "severity": "high",
+                "explanation": "Synthetic test finding.",
+                "message": "database timeout",
+            }
+        )
     incidents = []
     if incident_severity:
-        incidents.append({
-            "incident_id": "INC-0001", "start_timestamp": last, "end_timestamp": last,
-            "duration_buckets": 1, "signal_count": 1,
-            "anomaly_types": [anomaly_type or "error_spike"], "groups": [],
-            "score": 75, "severity": incident_severity, "summary": "Synthetic incident",
-            "correlation_basis": "temporal",
-            "causality_note": "Correlation does not prove causation.", "signals": [],
-            "root_cause_status": "candidate_found",
-            "root_cause_candidates": [{"message": "database timeout"}],
-        })
+        incidents.append(
+            {
+                "incident_id": "INC-0001",
+                "start_timestamp": last,
+                "end_timestamp": last,
+                "duration_buckets": 1,
+                "signal_count": 1,
+                "anomaly_types": [anomaly_type or "error_spike"],
+                "groups": [],
+                "score": 75,
+                "severity": incident_severity,
+                "summary": "Synthetic incident",
+                "correlation_basis": "temporal",
+                "causality_note": "Correlation does not prove causation.",
+                "signals": [],
+                "root_cause_status": "candidate_found",
+                "root_cause_candidates": [{"message": "database timeout"}],
+            }
+        )
     return {
-        "report_type": "logscope_incident_investigation", "format_version": 1,
-        "source": "service.log", "interval": "hour",
+        "report_type": "logscope_incident_investigation",
+        "format_version": 1,
+        "source": "service.log",
+        "interval": "hour",
         "summary": {
-            "source": "service.log", "total_entries": total,
+            "source": "service.log",
+            "total_entries": total,
             "level_counts": {"INFO": total - errors, "ERROR": errors},
-            "top_messages": [], "first_timestamp": first, "last_timestamp": last,
+            "top_messages": [],
+            "first_timestamp": first,
+            "last_timestamp": last,
         },
         "timeline": {
             "bucket_count": 1,
@@ -55,12 +78,16 @@ def test_compare_investigations_reports_deltas_and_json_export(tmp_path):
     baseline = tmp_path / "baseline.json"
     current = tmp_path / "current.json"
     output = tmp_path / "comparison.json"
-    baseline.write_text(json.dumps(_report(
-        100, 5, None, None, "2026-01-01T00:00:00Z", "2026-01-01T00:59:59Z"
-    )), encoding="utf-8")
-    current.write_text(json.dumps(_report(
-        140, 12, "error_spike", "high", "2026-01-02T00:00:00Z", "2026-01-02T00:59:59Z"
-    )), encoding="utf-8")
+    baseline.write_text(
+        json.dumps(_report(100, 5, None, None, "2026-01-01T00:00:00Z", "2026-01-01T00:59:59Z")),
+        encoding="utf-8",
+    )
+    current.write_text(
+        json.dumps(
+            _report(140, 12, "error_spike", "high", "2026-01-02T00:00:00Z", "2026-01-02T00:59:59Z")
+        ),
+        encoding="utf-8",
+    )
 
     result = runner.invoke(
         app, ["compare-investigations", str(baseline), str(current), "--json", str(output)]
