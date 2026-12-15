@@ -501,3 +501,49 @@ def export_investigation_json(
         json.dumps(payload, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
+
+
+
+def export_comparison_html(result: dict[str, Any], path: str | Path) -> None:
+    """Write a standalone HTML report for an investigation comparison."""
+    rows = []
+    for metric in result["metrics"]:
+        delta = metric["delta"]
+        rows.append(
+            "<tr>"
+            f"<td>{html.escape(str(metric['name']))}</td>"
+            f"<td>{html.escape(str(metric['baseline']))}</td>"
+            f"<td>{html.escape(str(metric['current']))}</td>"
+            f"<td>{html.escape(f'{delta:+}')}</td>"
+            f"<td>{html.escape(str(metric['change']))}</td>"
+            "</tr>"
+        )
+    if not rows:
+        rows.append('<tr><td colspan="5">No comparable metrics.</td></tr>')
+
+    baseline = result["baseline"]
+    current = result["current"]
+    source_warning = (
+        "<p><strong>Warning:</strong> source labels differ between reports.</p>"
+        if not result["source_matches"]
+        else ""
+    )
+    body = (
+        f"<p>Interval: {html.escape(str(result['interval']))}</p>"
+        "<h2>Baseline report</h2>"
+        f"<p>Source: <code>{html.escape(str(baseline['source']))}</code><br>"
+        f"Range: {html.escape(str(baseline['first_timestamp'] or 'N/A'))} – "
+        f"{html.escape(str(baseline['last_timestamp'] or 'N/A'))}</p>"
+        "<h2>Current report</h2>"
+        f"<p>Source: <code>{html.escape(str(current['source']))}</code><br>"
+        f"Range: {html.escape(str(current['first_timestamp'] or 'N/A'))} – "
+        f"{html.escape(str(current['last_timestamp'] or 'N/A'))}</p>"
+        f"{source_warning}"
+        "<h2>Metric comparison</h2>"
+        "<table><tr><th>Metric</th><th>Baseline</th><th>Current</th>"
+        f"<th>Delta</th><th>Change</th></tr>{''.join(rows)}</table>"
+        "<h2>Interpretation</h2>"
+        f"<p>{html.escape(str(result['interpretation']['note']))}</p>"
+        "<p>Aggregate differences are descriptive and do not establish causation.</p>"
+    )
+    Path(path).write_text(_document("LogScope Investigation Comparison", body), encoding="utf-8")
