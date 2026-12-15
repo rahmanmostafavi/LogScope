@@ -397,6 +397,7 @@ class LogScopeWindow(QMainWindow):
             self.export_root_cause_html_button,
             self.export_investigation_html_button,
             self.export_investigation_json_button,
+            self.export_investigation_markdown_button,
         ):
             button.setEnabled(enabled)
 
