@@ -28,3 +28,10 @@ jobs:
         run: uv run ruff check .
       - name: Format check
         run: uv run ruff format --check .
+      - name: Build package
+        run: uv build
+      - name: Verify packaged investigation schema
+        run: >-
+          python -c "import glob, zipfile; wheel = glob.glob('dist/*.whl')[0];
+          names = zipfile.ZipFile(wheel).namelist();
+          assert 'logscope/schemas/investigation-report-v1.schema.json' in names"
