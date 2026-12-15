@@ -394,7 +394,14 @@ def analyze_file(
             help="Write one consolidated incident investigation report as JSON.",
         ),
     ] = None,
-    investigation_markdown: Annotated[\n        Path | None,\n        typer.Option(\n            "--investigation-markdown",\n            help="Write one consolidated incident investigation report as Markdown.",\n        ),\n    ] = None,\n    root_cause_lookback: Annotated[
+    investigation_markdown: Annotated[
+        Path | None,
+        typer.Option(
+            "--investigation-markdown",
+            help="Write one consolidated incident investigation report as Markdown.",
+        ),
+    ] = None,
+    root_cause_lookback: Annotated[
         int,
         typer.Option(
             "--root-cause-lookback", min=0, help="Buckets to inspect before each incident."
