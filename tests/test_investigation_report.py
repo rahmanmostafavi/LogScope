@@ -197,7 +197,7 @@ def test_analyze_cli_runs_end_to_end_and_exports_all_investigation_artifacts(tmp
             }
         )
     source.write_text(
-        "".join(json.dumps(record) + "\\n" for record in records),
+        "".join(json.dumps(record) + "\n" for record in records),
         encoding="utf-8",
     )
 
