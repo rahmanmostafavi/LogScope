@@ -8,6 +8,7 @@ from rich.console import Console
 from rich.table import Table
 
 from logscope.analytics import build_error_groups, build_timeline, detect_anomalies
+from logscope.comparison import compare_investigation_reports
 from logscope.engine import analyze, filter_entries
 from logscope.exports import (
     export_anomalies_html,
@@ -133,6 +134,56 @@ def validate_investigation(
         raise typer.Exit(code=2)
 
     console.print(f"[green]Valid investigation report:[/green] {path} (schema version 1)")
+
+
+@app.command("compare-investigations")
+def compare_investigations(
+    baseline_path: Annotated[
+        Path,
+        typer.Argument(exists=True, readable=True, dir_okay=False, help="Earlier/baseline report."),
+    ],
+    current_path: Annotated[
+        Path,
+        typer.Argument(exists=True, readable=True, dir_okay=False, help="Later/current report."),
+    ],
+    json_output: Annotated[
+        Path | None, typer.Option("--json", help="Write comparison JSON to this path.")
+    ] = None,
+) -> None:
+    """Compare two version 1 investigation reports."""
+    try:
+        result = compare_investigation_reports(baseline_path, current_path)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        console.print(f"[red]Comparison failed:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+    table = Table(title="LogScope — Investigation comparison")
+    table.add_column("Metric")
+    table.add_column("Baseline", justify="right")
+    table.add_column("Current", justify="right")
+    table.add_column("Delta", justify="right")
+    table.add_column("Change")
+    for item in result["metrics"]:
+        table.add_row(
+            item["name"], str(item["baseline"]), str(item["current"]),
+            f"{item['delta']:+}", item["change"],
+        )
+    console.print(f"Interval: {result['interval']}")
+    console.print(
+        f"Baseline: {result['baseline']['first_timestamp']} – "
+        f"{result['baseline']['last_timestamp']}"
+    )
+    console.print(
+        f"Current: {result['current']['first_timestamp']} – "
+        f"{result['current']['last_timestamp']}"
+    )
+    if not result["source_matches"]:
+        console.print("[yellow]Warning:[/yellow] report source labels differ.")
+    console.print(table)
+    console.print(result["interpretation"]["note"])
+    if json_output:
+        json_output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+        console.print(f"[green]Comparison JSON written:[/green] {json_output}")
 
 
 @app.command("analyze")
