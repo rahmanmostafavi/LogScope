@@ -503,7 +503,6 @@ def export_investigation_json(
     )
 
 
-
 def export_comparison_html(result: dict[str, Any], path: str | Path) -> None:
     """Write a standalone HTML report for an investigation comparison."""
     rows = []
