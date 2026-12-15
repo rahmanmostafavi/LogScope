@@ -185,4 +185,4 @@ def export_investigation_markdown(
             "",
         ]
     )
-    Path(path).write_text("\\n".join(lines), encoding="utf-8")
+    Path(path).write_text("\n".join(lines), encoding="utf-8")
