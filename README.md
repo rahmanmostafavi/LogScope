@@ -22,6 +22,7 @@ LogScope is a streaming log analysis and diagnostics tool for developers and ope
 - Evidence-ranked root-cause candidates using preceding and concurrent warning/error events
 - Root-cause evidence reports in the desktop interface and JSON/HTML
 - Consolidated incident investigation reports in standalone HTML and versioned JSON, combining summary, timeline, anomalies, incidents, and root-cause evidence
+- Investigation comparison reports in terminal, JSON, and standalone HTML formats
 - CLI output designed for terminal use
 - PySide6 desktop interface with background analysis worker
 - Extensible parser architecture
@@ -70,7 +71,7 @@ uv run logscope analyze path\to\application.jsonl --anomalies-json anomalies.jso
 uv run logscope analyze path\\to\\application.jsonl --root-cause-json root-cause.json --root-cause-html root-cause.html --interval hour --root-cause-lookback 2
 uv run logscope analyze path\\to\\application.jsonl --investigation-html investigation-report.html --investigation-json investigation-report.json --interval hour
 uv run logscope validate-investigation investigation-report.json
-uv run logscope compare-investigations previous-report.json current-report.json --json comparison.json
+uv run logscope compare-investigations previous-report.json current-report.json --json comparison.json --html comparison.html
 ```
 
 Supported severity names are TRACE, DEBUG, INFO, WARNING, WARN, ERROR, and CRITICAL. Unrecognized text-log lines are retained as entries with an UNKNOWN level rather than discarded.
@@ -124,7 +125,7 @@ Use `compare-investigations` to compare two validated version 1 JSON reports:
 uv run logscope compare-investigations previous-report.json current-report.json --json comparison.json
 ```
 
-The first report is the baseline and the second is the current snapshot. Reports must use the same timeline interval. The comparison includes total entries, timeline buckets, severity counts, anomaly counts by type and severity, incident counts by severity, and root-cause evidence status/candidate counts when present. It reports absolute deltas and identifies increases, decreases, or unchanged values. Different source labels are allowed but produce a warning. Both reports are checked against the bundled v1 schema and their declared array counts are verified. Use comparable time windows, filters, and collection coverage; differences are descriptive and do not establish causation.
+The first report is the baseline and the second is the current snapshot. Reports must use the same timeline interval. The comparison includes total entries, timeline buckets, severity counts, anomaly counts by type and severity, incident counts by severity, and root-cause evidence status/candidate counts when present. It reports absolute deltas and identifies increases, decreases, or unchanged values. Different source labels are allowed but produce a warning. Both reports are checked against the bundled v1 schema and their declared array counts are verified. Use `--json` and/or `--html` to save machine-readable or standalone HTML output. The HTML report escapes source labels and report-derived text. Use comparable time windows, filters, and collection coverage; differences are descriptive and do not establish causation.
 
 ## Input formats
 
