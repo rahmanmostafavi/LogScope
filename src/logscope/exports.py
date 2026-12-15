@@ -456,3 +456,49 @@ def export_investigation_html(
     )
     document = _document("LogScope Incident Investigation Report", body)
     Path(path).write_text(document, encoding="utf-8")
+
+
+
+def export_investigation_json(
+    summary: AnalysisSummary,
+    timeline: list[dict[str, Any]],
+    anomalies: list[dict[str, Any]],
+    incidents: list[dict[str, Any]],
+    path: str | Path,
+    *,
+    interval: str = "hour",
+) -> None:
+    """Write a versioned, machine-readable consolidated investigation report."""
+    import json
+
+    payload = {
+        "report_type": "logscope_incident_investigation",
+        "format_version": 1,
+        "source": summary.source,
+        "interval": interval,
+        "summary": summary.to_dict(),
+        "timeline": {
+            "bucket_count": len(timeline),
+            "buckets": timeline,
+        },
+        "anomalies": {
+            "count": len(anomalies),
+            "items": anomalies,
+        },
+        "incidents": {
+            "count": len(incidents),
+            "items": incidents,
+        },
+        "interpretation": {
+            "scores_are_probabilities": False,
+            "temporal_correlation_proves_causation": False,
+            "note": (
+                "Scores are heuristic triage aids. Temporal correlation and precedence "
+                "do not establish causation."
+            ),
+        },
+    }
+    Path(path).write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
