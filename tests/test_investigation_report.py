@@ -157,7 +157,6 @@ def test_validate_investigation_cli_rejects_malformed_json(tmp_path):
     assert "Validation failed" in result.output
 
 
-
 def test_analyze_cli_runs_end_to_end_and_exports_all_investigation_artifacts(
     tmp_path,
 ):
