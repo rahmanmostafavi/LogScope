@@ -110,7 +110,7 @@ A candidate observed before the first anomaly signal is labeled **precursor**; o
 
 ## Consolidated incident investigation report
 
-Use `--investigation-html` to generate one standalone HTML report that combines the analysis summary, severity counts, event timeline, detected anomalies, correlated incidents, and ranked root-cause evidence. This option automatically runs the timeline, anomaly, incident-correlation, and root-cause analysis stages using the selected interval and the configured anomaly and incident defaults. The report includes explicit interpretation notes: evidence scores are triage heuristics, and temporal correlation or precedence does not establish causation. HTML content derived from log data is escaped before rendering.
+Use `--investigation-html` in the CLI to generate one standalone HTML report that combines the analysis summary, severity counts, event timeline, detected anomalies, correlated incidents, and ranked root-cause evidence. The desktop application provides the same report through the **Investigation HTML** export button after an analysis has completed. Both paths use the selected analysis interval and the configured anomaly and incident defaults. The report includes explicit interpretation notes: evidence scores are triage heuristics, and temporal correlation or precedence does not establish causation. HTML content derived from log data is escaped before rendering.
 
 ## Input formats
 
@@ -129,7 +129,7 @@ uv sync --extra desktop
 uv run logscope-gui
 ```
 
-The desktop interface supports file selection, combined severity/text/regex/time filters, and tabbed results for log entries, a timeline chart with its detailed bucket table, recurring error groups, anomaly findings, correlated incidents, and root-cause evidence. Choose minute, hour, or day timeline buckets. The chart aggregates long timelines into at most 60 visual bars; exported timeline data retains the original bucket granularity. Analysis runs in a worker thread to keep the interface responsive. To keep very large result sets manageable, the log table displays at most 5,000 matching entries while the summary reports the full match count. Export summary reports as CSV or HTML, timeline reports as CSV or HTML, recurring error groups as JSON, CSV, or HTML, and anomaly, incident, and root-cause findings as JSON or HTML. The consolidated incident investigation report is currently available through the CLI using `--investigation-html`.
+The desktop interface supports file selection, combined severity/text/regex/time filters, and tabbed results for log entries, a timeline chart with its detailed bucket table, recurring error groups, anomaly findings, correlated incidents, and root-cause evidence. Choose minute, hour, or day timeline buckets. The chart aggregates long timelines into at most 60 visual bars; exported timeline data retains the original bucket granularity. Analysis runs in a worker thread to keep the interface responsive. To keep very large result sets manageable, the log table displays at most 5,000 matching entries while the summary reports the full match count. Export summary reports as CSV or HTML, timeline reports as CSV or HTML, recurring error groups as JSON, CSV, or HTML, and anomaly, incident, and root-cause findings as JSON or HTML. Export the consolidated incident investigation report as a standalone HTML file using the **Investigation HTML** button.
 
 ## Development
 
