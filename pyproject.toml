@@ -23,6 +23,7 @@ packages = ["src/logscope"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "src/logscope/schemas/investigation-report-v1.schema.json" = "logscope/schemas/investigation-report-v1.schema.json"
+"src/logscope/schemas/comparison-report-v1.schema.json" = "logscope/schemas/comparison-report-v1.schema.json"
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
