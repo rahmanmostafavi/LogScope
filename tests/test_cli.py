@@ -342,11 +342,11 @@ def test_analyze_cli_enables_seasonal_anomaly_detection(tmp_path):
 def test_analyze_cli_preserves_mixed_jsonl_records_and_utf8_bom(tmp_path):
     log_file = tmp_path / "mixed.jsonl"
     log_file.write_text(
-        '\ufeff{"timestamp":"2026-01-01T10:00:00Z","level":"INFO","message":"valid event"}\n'
-        '\n'
-        'not-json ERROR malformed event\n'
-        '42\n'
-        '{"timestamp":"2026-01-01T10:05:00Z","level":"warn","message":"warning event"}\n',
+        "\ufeff{\"timestamp\":\"2026-01-01T10:00:00Z\",\"level\":\"INFO\",\"message\":\"valid event\"}\n"
+        "\n"
+        "not-json ERROR malformed event\n"
+        "42\n"
+        "{\"timestamp\":\"2026-01-01T10:05:00Z\",\"level\":\"warn\",\"message\":\"warning event\"}\n",
         encoding="utf-8",
     )
     output = tmp_path / "mixed-summary.json"
