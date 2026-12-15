@@ -88,7 +88,6 @@ def test_cli_builds_consolidated_investigation_report(tmp_path):
     assert not validator.is_valid(invalid_summary)
 
 
-
 def test_validate_investigation_cli_accepts_valid_report(tmp_path):
     source = tmp_path / "service.log"
     source.write_text(
