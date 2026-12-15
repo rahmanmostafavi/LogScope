@@ -278,7 +278,9 @@ class LogScopeWindow(QMainWindow):
         self.export_investigation_json_button = QPushButton("Investigation JSON")
         self.export_investigation_json_button.clicked.connect(self._export_investigation_json)
         self.export_investigation_markdown_button = QPushButton("Investigation Markdown")
-        self.export_investigation_markdown_button.clicked.connect(self._export_investigation_markdown)
+        self.export_investigation_markdown_button.clicked.connect(
+            self._export_investigation_markdown
+        )
         for button in (
             self.run_button,
             self.clear_button,
