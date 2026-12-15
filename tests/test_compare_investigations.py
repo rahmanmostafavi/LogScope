@@ -78,6 +78,7 @@ def test_compare_investigations_reports_deltas_and_json_export(tmp_path):
     baseline = tmp_path / "baseline.json"
     current = tmp_path / "current.json"
     output = tmp_path / "comparison.json"
+    html_output = tmp_path / "comparison.html"
     baseline.write_text(
         json.dumps(_report(100, 5, None, None, "2026-01-01T00:00:00Z", "2026-01-01T00:59:59Z")),
         encoding="utf-8",
@@ -89,8 +90,28 @@ def test_compare_investigations_reports_deltas_and_json_export(tmp_path):
         encoding="utf-8",
     )
 
+    baseline_payload = _report(
+        100, 5, None, None, "2026-01-01T00:00:00Z", "2026-01-01T00:59:59Z"
+    )
+    current_payload = _report(
+        140, 12, "error_spike", "high", "2026-01-02T00:00:00Z", "2026-01-02T00:59:59Z"
+    )
+    baseline_payload["source"] = "<service>"
+    current_payload["source"] = "<service>"
+    baseline.write_text(json.dumps(baseline_payload), encoding="utf-8")
+    current.write_text(json.dumps(current_payload), encoding="utf-8")
+
     result = runner.invoke(
-        app, ["compare-investigations", str(baseline), str(current), "--json", str(output)]
+        app,
+        [
+            "compare-investigations",
+            str(baseline),
+            str(current),
+            "--json",
+            str(output),
+            "--html",
+            str(html_output),
+        ],
     )
 
     assert result.exit_code == 0, result.output
@@ -104,6 +125,11 @@ def test_compare_investigations_reports_deltas_and_json_export(tmp_path):
     assert metrics["root_cause.candidate_count"]["current"] == 1
     assert payload["source_matches"] is True
     assert payload["interpretation"]["deltas_are_causal"] is False
+    html_report = html_output.read_text(encoding="utf-8")
+    assert "LogScope Investigation Comparison" in html_report
+    assert "summary.total_entries" in html_report
+    assert "&lt;service&gt;" in html_report
+    assert "<service>" not in html_report
 
 
 def test_compare_investigations_rejects_different_intervals(tmp_path):
