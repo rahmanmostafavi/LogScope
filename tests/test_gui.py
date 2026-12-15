@@ -132,7 +132,6 @@ def test_error_group_export_buttons_enable_after_analysis_results():
     assert window.export_incidents_html_button.isEnabled()
 
 
-
 def test_investigation_report_export_from_desktop(tmp_path, monkeypatch):
     _app()
     window = LogScopeWindow()
