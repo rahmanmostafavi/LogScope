@@ -177,8 +177,11 @@ def test_compare_investigations_filters_metrics(tmp_path):
     )
 
     assert result.exit_code == 0, result.output
-    assert "Metrics shown: 1 /" in result.output
+    assert "Metrics shown: 2 /" in result.output
     payload = json.loads(output.read_text(encoding="utf-8"))
-    assert [item["name"] for item in payload["metrics"]] == ["summary.level.ERROR"]
-    assert payload["metric_filter"]["matched_count"] == 1
+    assert [item["name"] for item in payload["metrics"]] == [
+        "summary.level.ERROR",
+        "summary.level.INFO",
+    ]
+    assert payload["metric_filter"]["matched_count"] == 2
     assert payload["metric_filter"]["search"] == "summary.level"
