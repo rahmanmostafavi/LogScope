@@ -458,7 +458,6 @@ def export_investigation_html(
     Path(path).write_text(document, encoding="utf-8")
 
 
-
 def export_investigation_json(
     summary: AnalysisSummary,
     timeline: list[dict[str, Any]],
