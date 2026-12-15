@@ -680,9 +680,7 @@ def analyze_file(
             investigation_markdown,
             interval=interval,
         )
-        console.print(
-            f"[green]Investigation Markdown written:[/green] {investigation_markdown}"
-        )
+        console.print(f"[green]Investigation Markdown written:[/green] {investigation_markdown}")
 
 
 if __name__ == "__main__":
