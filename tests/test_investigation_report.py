@@ -64,7 +64,13 @@ def test_cli_builds_consolidated_investigation_report(tmp_path):
     assert payload["incidents"]["count"] == len(payload["incidents"]["items"])
     assert payload["interpretation"]["scores_are_probabilities"] is False
 
-    schema_path = Path(__file__).parents[1] / "src" / "logscope" / "schemas" / "investigation-report-v1.schema.json"
+    schema_path = (
+        Path(__file__).parents[1]
+        / "src"
+        / "logscope"
+        / "schemas"
+        / "investigation-report-v1.schema.json"
+    )
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     validator = Draft202012Validator(schema)
     errors = sorted(validator.iter_errors(payload), key=lambda error: list(error.path))
@@ -86,8 +92,8 @@ def test_cli_builds_consolidated_investigation_report(tmp_path):
 def test_validate_investigation_cli_accepts_valid_report(tmp_path):
     source = tmp_path / "service.log"
     source.write_text(
-        "2026-01-01T00:00:00 INFO service started\\n"
-        "2026-01-01T01:00:00 ERROR database unavailable\\n",
+        "2026-01-01T00:00:00 INFO service started\n"
+        "2026-01-01T01:00:00 ERROR database unavailable\n",
         encoding="utf-8",
     )
     report = tmp_path / "investigation.json"
