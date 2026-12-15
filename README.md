@@ -119,6 +119,9 @@ Use `--investigation-html` and/or `--investigation-json` in the CLI to generate 
 
 ## Comparing investigation reports
 
+Validate a version 1 comparison export with `uv run logscope validate-comparison comparison.json`. The command checks the bundled Draft 2020-12 JSON Schema, metric field types, report version, and consistency between the filtered metric count and exported metric array. Use `--schema path\\to\\custom.schema.json` to provide a custom schema. It exits with code `0` for a valid report and `2` when parsing or validation fails. The comparison schema is included in built wheel packages.
+
+
 Use `compare-investigations` to compare two validated version 1 JSON reports:
 
 ```powershell
