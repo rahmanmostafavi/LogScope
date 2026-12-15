@@ -181,3 +181,31 @@ def filter_comparison_metrics(
         "matched_count": len(matched),
     }
     return filtered_result
+
+
+def validate_comparison_payload(payload: dict[str, Any]) -> None:
+    """Validate an in-memory comparison payload before it is exported."""
+    schema_path = Path(__file__).parent / "schemas" / "comparison-report-v1.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    errors = sorted(
+        Draft202012Validator(schema).iter_errors(payload),
+        key=lambda error: (list(map(str, error.absolute_path)), error.message),
+    )
+    if errors:
+        error = errors[0]
+        location = "$" + "".join(
+            f"[{part}]" if isinstance(part, int) else f".{part}" for part in error.absolute_path
+        )
+        raise ValueError(f"Generated comparison report is invalid at {location}: {error.message}")
+
+    metric_filter = payload.get("metric_filter")
+    if isinstance(metric_filter, dict):
+        total = metric_filter.get("total_count")
+        matched = metric_filter.get("matched_count")
+        if isinstance(total, int) and isinstance(matched, int) and matched > total:
+            raise ValueError("Generated comparison report has matched_count greater than total_count.")
+        if isinstance(matched, int) and matched != len(payload.get("metrics", [])):
+            raise ValueError(
+                "Generated comparison report metric_filter.matched_count does not match "
+                "the number of exported metrics."
+            )
