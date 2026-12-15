@@ -246,7 +246,8 @@ def test_validate_comparison_cli_rejects_invalid_filter_count(tmp_path):
     result = runner.invoke(app, ["validate-comparison", str(path)])
 
     assert result.exit_code == 2
-    assert "does not match the number of exported metrics" in result.output
+    assert "$.metric_filter.matched_count" in result.output
+    assert "Validation failed" in result.output
 
 
 def test_validate_comparison_cli_rejects_malformed_json(tmp_path):
