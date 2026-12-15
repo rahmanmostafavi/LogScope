@@ -21,6 +21,9 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/logscope"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"src/logscope/schemas/investigation-report-v1.schema.json" = "logscope/schemas/investigation-report-v1.schema.json"
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
