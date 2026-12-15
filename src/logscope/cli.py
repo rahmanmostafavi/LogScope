@@ -8,7 +8,11 @@ from rich.console import Console
 from rich.table import Table
 
 from logscope.analytics import build_error_groups, build_timeline, detect_anomalies
-from logscope.comparison import compare_investigation_reports, filter_comparison_metrics
+from logscope.comparison import (
+    compare_investigation_reports,
+    filter_comparison_metrics,
+    validate_comparison_payload,
+)
 from logscope.engine import analyze, filter_entries
 from logscope.exports import (
     export_anomalies_html,
@@ -250,6 +254,7 @@ def compare_investigations(
         result = filter_comparison_metrics(
             result, search=search, change=change, min_abs_delta=min_abs_delta
         )
+        validate_comparison_payload(result)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         console.print(f"[red]Comparison failed:[/red] {exc}")
         raise typer.Exit(code=2) from exc
