@@ -437,7 +437,7 @@ def export_investigation_html(
         f"<p>First timestamp: {html.escape(summary.first_timestamp or 'N/A')}; "
         f"last timestamp: {html.escape(summary.last_timestamp or 'N/A')}.</p>"
         "<table><tr><th>Severity</th><th>Count</th></tr>"
-        f"{severity_rows or '<tr><td colspan="2">No entries.</td></tr>'}</table>"
+        f"{severity_rows or '<tr><td colspan=&quot;2&quot;>No entries.</td></tr>'}</table>"
         "<h2>2. Event timeline</h2>"
         "<table><tr><th>Timestamp</th><th>Total</th>"
         f"{timeline_header}</tr>{timeline_rows}</table>"
