@@ -16,6 +16,7 @@ from logscope.exports import (
     export_error_groups_html,
     export_incidents_html,
     export_incidents_json,
+    export_investigation_html,
     export_root_cause_html,
     export_root_cause_json,
     export_summary_csv,
@@ -136,6 +137,13 @@ def analyze_file(
         Path | None,
         typer.Option("--root-cause-html", help="Write ranked root-cause evidence as HTML."),
     ] = None,
+    investigation_html: Annotated[
+        Path | None,
+        typer.Option(
+            "--investigation-html",
+            help="Write one consolidated incident investigation report as HTML.",
+        ),
+    ] = None,
     root_cause_lookback: Annotated[
         int,
         typer.Option(
@@ -190,8 +198,9 @@ def analyze_file(
     ] = 3,
 ) -> None:
     """Analyze a log file and optionally export summary and timeline reports."""
-    timeline_requested = any((timeline_output, timeline_csv, timeline_html))
-    root_cause_requested = any((root_cause_json, root_cause_html))
+    investigation_requested = investigation_html is not None
+    timeline_requested = any((timeline_output, timeline_csv, timeline_html)) or investigation_requested
+    root_cause_requested = any((root_cause_json, root_cause_html)) or investigation_requested
     incidents_requested = any((incidents_json, incidents_html, root_cause_requested))
     anomalies_requested = any((anomalies_json, anomalies_html, incidents_requested))
     try:
@@ -380,6 +389,17 @@ def analyze_file(
         if timeline_html:
             export_timeline_html(timeline, timeline_html, source=str(path))
             console.print(f"[green]Timeline HTML written:[/green] {timeline_html}")
+
+    if investigation_html:
+        export_investigation_html(
+            summary,
+            timeline or [],
+            anomalies or [],
+            incidents or [],
+            investigation_html,
+            interval=interval,
+        )
+        console.print(f"[green]Investigation report written:[/green] {investigation_html}")
 
 
 if __name__ == "__main__":
