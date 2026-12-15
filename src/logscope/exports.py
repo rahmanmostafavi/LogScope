@@ -316,7 +316,6 @@ def export_root_cause_html(
     Path(path).write_text(_document("LogScope Root Cause Evidence", body), encoding="utf-8")
 
 
-
 def export_investigation_html(
     summary: AnalysisSummary,
     timeline: list[dict[str, Any]],
@@ -340,8 +339,7 @@ def export_investigation_html(
         f"<td>{html.escape(str(bucket.get('timestamp', '')))}</td>"
         f"<td>{bucket.get('total', 0)}</td>"
         + "".join(
-            f"<td>{bucket.get('level_counts', {}).get(level, 0)}</td>"
-            for level in timeline_levels
+            f"<td>{bucket.get('level_counts', {}).get(level, 0)}</td>" for level in timeline_levels
         )
         + "</tr>"
         for bucket in timeline
@@ -371,8 +369,7 @@ def export_investigation_html(
         candidate_rows = []
         for candidate in incident.get("root_cause_candidates", []):
             evidence = "".join(
-                f"<li>{html.escape(str(reason))}</li>"
-                for reason in candidate.get("evidence", [])
+                f"<li>{html.escape(str(reason))}</li>" for reason in candidate.get("evidence", [])
             )
             context = ", ".join(
                 f"{html.escape(str(key))}={html.escape(str(value))}"
