@@ -56,6 +56,86 @@ def _filtered_entries(
     )
 
 
+@app.command("validate-investigation")
+def validate_investigation(
+    path: Annotated[
+        Path,
+        typer.Argument(exists=True, readable=True, dir_okay=False, help="Investigation JSON file."),
+    ],
+    schema_path: Annotated[
+        Path | None,
+        typer.Option(
+            "--schema",
+            exists=True,
+            readable=True,
+            dir_okay=False,
+            help="Optional custom JSON Schema; defaults to the bundled v1 schema.",
+        ),
+    ] = None,
+) -> None:
+    """Validate a consolidated investigation JSON report."""
+    from jsonschema import Draft202012Validator, SchemaError
+
+    selected_schema = (
+        schema_path
+        if schema_path is not None
+        else Path(__file__).parent / "schemas" / "investigation-report-v1.schema.json"
+    )
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        schema = json.loads(selected_schema.read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        if not isinstance(payload, dict):
+            raise ValueError("The report root must be a JSON object.")
+
+        validator = Draft202012Validator(schema)
+        errors = sorted(
+            validator.iter_errors(payload),
+            key=lambda error: (list(map(str, error.absolute_path)), error.message),
+        )
+        for error in errors:
+            location = "$" + "".join(
+                f"[{part}]" if isinstance(part, int) else f".{part}"
+                for part in error.absolute_path
+            )
+            console.print(f"[red]Invalid:[/red] {location}: {error.message}")
+
+        consistency_checks = (
+            ("timeline.bucket_count", ("timeline", "bucket_count"), ("timeline", "buckets")),
+            ("anomalies.count", ("anomalies", "count"), ("anomalies", "items")),
+            ("incidents.count", ("incidents", "count"), ("incidents", "items")),
+        )
+        for label, count_path, items_path in consistency_checks:
+            count_value = payload
+            items_value = payload
+            try:
+                for part in count_path:
+                    count_value = count_value[part]
+                for part in items_path:
+                    items_value = items_value[part]
+            except (KeyError, TypeError):
+                continue
+            if isinstance(items_value, list) and count_value != len(items_value):
+                console.print(
+                    f"[red]Invalid:[/red] $.{label}: declared count {count_value!r} "
+                    f"does not match {len(items_value)} item(s)."
+                )
+                errors.append(None)
+
+    except (OSError, json.JSONDecodeError, SchemaError, ValueError) as exc:
+        console.print(f"[red]Validation failed:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+    if errors:
+        console.print(f"[red]Validation failed:[/red] {len(errors)} issue(s) found.")
+        raise typer.Exit(code=2)
+
+    console.print(
+        f"[green]Valid investigation report:[/green] {path} "
+        f"(schema version 1)"
+    )
+
+
 @app.command("analyze")
 def analyze_file(
     path: Annotated[Path, typer.Argument(exists=True, readable=True, dir_okay=False)],
