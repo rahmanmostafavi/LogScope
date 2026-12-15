@@ -1,3 +1,5 @@
+import json
+
 from typer.testing import CliRunner
 
 from logscope.cli import app
@@ -21,6 +23,7 @@ def test_cli_builds_consolidated_investigation_report(tmp_path):
     lines.extend(f"2026-01-01T05:{minute:02d}:00 ERROR database timeout" for minute in range(4))
     source.write_text("\n".join(lines) + "\n", encoding="utf-8")
     report_path = tmp_path / "investigation.html"
+    json_path = tmp_path / "investigation.json"
 
     result = runner.invoke(
         app,
@@ -31,6 +34,8 @@ def test_cli_builds_consolidated_investigation_report(tmp_path):
             str(report_path),
             "--interval",
             "hour",
+            "--investigation-json",
+            str(json_path),
         ],
     )
 
@@ -46,3 +51,13 @@ def test_cli_builds_consolidated_investigation_report(tmp_path):
     assert "&lt;script&gt;" in report
     assert "<script>" not in report
     assert "do not prove causation" in report
+    payload = json.loads(json_path.read_text(encoding="utf-8"))
+    assert payload["report_type"] == "logscope_incident_investigation"
+    assert payload["format_version"] == 1
+    assert payload["source"] == str(source)
+    assert payload["interval"] == "hour"
+    assert payload["summary"]["total_entries"] == len(lines)
+    assert payload["timeline"]["bucket_count"] > 0
+    assert payload["anomalies"]["count"] == len(payload["anomalies"]["items"])
+    assert payload["incidents"]["count"] == len(payload["incidents"]["items"])
+    assert payload["interpretation"]["scores_are_probabilities"] is False
