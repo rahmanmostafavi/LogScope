@@ -309,8 +309,8 @@ def test_analyze_cli_runs_end_to_end_and_exports_all_investigation_artifacts(
 def test_cli_exports_consolidated_investigation_markdown(tmp_path):
     source = tmp_path / "service.log"
     source.write_text(
-        "2026-01-01T00:00:00 INFO service started | node-a\\n"
-        "2026-01-01T01:00:00 ERROR database unavailable\\n",
+        "2026-01-01T00:00:00 INFO service started | node-a\n"
+        "2026-01-01T01:00:00 ERROR database unavailable\n",
         encoding="utf-8",
     )
     report = tmp_path / "investigation.md"
@@ -335,5 +335,5 @@ def test_cli_exports_consolidated_investigation_markdown(tmp_path):
     assert "## 3. Detected anomalies" in markdown
     assert "## 4. Correlated incidents" in markdown
     assert "## 5. Root-cause evidence review" in markdown
-    assert r"service started \\| node-a" in markdown
+    assert r"service started \| node-a" in markdown
     assert "Temporal correlation and precedence do not prove causation." in markdown
