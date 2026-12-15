@@ -199,7 +199,9 @@ def analyze_file(
 ) -> None:
     """Analyze a log file and optionally export summary and timeline reports."""
     investigation_requested = investigation_html is not None
-    timeline_requested = any((timeline_output, timeline_csv, timeline_html)) or investigation_requested
+    timeline_requested = (
+        any((timeline_output, timeline_csv, timeline_html)) or investigation_requested
+    )
     root_cause_requested = any((root_cause_json, root_cause_html)) or investigation_requested
     incidents_requested = any((incidents_json, incidents_html, root_cause_requested))
     anomalies_requested = any((anomalies_json, anomalies_html, incidents_requested))
