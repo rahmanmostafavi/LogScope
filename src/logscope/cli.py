@@ -96,8 +96,7 @@ def validate_investigation(
         issues = []
         for error in errors:
             location = "$" + "".join(
-                f"[{part}]" if isinstance(part, int) else f".{part}"
-                for part in error.absolute_path
+                f"[{part}]" if isinstance(part, int) else f".{part}" for part in error.absolute_path
             )
             issues.append(f"{location}: {error.message}")
             console.print(f"[red]Invalid:[/red] {location}: {error.message}")
@@ -133,10 +132,7 @@ def validate_investigation(
         console.print(f"[red]Validation failed:[/red] {len(issues)} issue(s) found.")
         raise typer.Exit(code=2)
 
-    console.print(
-        f"[green]Valid investigation report:[/green] {path} "
-        f"(schema version 1)"
-    )
+    console.print(f"[green]Valid investigation report:[/green] {path} (schema version 1)")
 
 
 @app.command("analyze")
