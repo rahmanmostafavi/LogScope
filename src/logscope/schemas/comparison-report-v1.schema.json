@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/rahmanmostafavi/LogScope/main/src/logscope/schemas/comparison-report-v1.schema.json",
+  "title": "LogScope Investigation Comparison Report v1",
+  "description": "Version 1 contract for LogScope investigation comparison JSON exports. Unknown properties are permitted for additive extensions.",
+  "type": "object",
+  "required": [
+    "comparison_type",
+    "format_version",
+    "interval",
+    "baseline",
+    "current",
+    "source_matches",
+    "metrics",
+    "interpretation"
+  ],
+  "properties": {
+    "comparison_type": {
+      "const": "logscope_investigation_comparison"
+    },
+    "format_version": {
+      "const": 1
+    },
+    "interval": {
+      "type": "string",
+      "enum": [
+        "minute",
+        "hour",
+        "day"
+      ]
+    },
+    "baseline": {
+      "$ref": "#/$defs/snapshot"
+    },
+    "current": {
+      "$ref": "#/$defs/snapshot"
+    },
+    "source_matches": {
+      "type": "boolean"
+    },
+    "metrics": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/metric"
+      }
+    },
+    "metric_filter": {
+      "type": "object",
+      "required": [
+        "search",
+        "change",
+        "min_abs_delta",
+        "total_count",
+        "matched_count"
+      ],
+      "properties": {
+        "search": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "increased",
+            "decreased",
+            "unchanged",
+            null
+          ]
+        },
+        "min_abs_delta": {
+          "type": "number",
+          "minimum": 0
+        },
+        "total_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "matched_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "interpretation": {
+      "type": "object",
+      "required": [
+        "deltas_are_causal",
+        "note"
+      ],
+      "properties": {
+        "deltas_are_causal": {
+          "const": false
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "snapshot": {
+      "type": "object",
+      "required": [
+        "source",
+        "first_timestamp",
+        "last_timestamp"
+      ],
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "first_timestamp": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "last_timestamp": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "metric": {
+      "type": "object",
+      "required": [
+        "name",
+        "baseline",
+        "current",
+        "delta",
+        "change"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "baseline": {
+          "type": "number"
+        },
+        "current": {
+          "type": "number"
+        },
+        "delta": {
+          "type": "number"
+        },
+        "change": {
+          "type": "string",
+          "enum": [
+            "increased",
+            "decreased",
+            "unchanged"
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}
