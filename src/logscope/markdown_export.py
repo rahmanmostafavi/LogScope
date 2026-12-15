@@ -40,6 +40,12 @@ def export_investigation_markdown(
     if not summary.level_counts:
         lines.append("| No entries | 0 |")
 
+    lines.extend(["", "### Top messages", "", "| Message | Count |", "|---|---:|"])
+    for message, count in summary.top_messages:
+        lines.append(f"| {_cell(message)} | {count} |")
+    if not summary.top_messages:
+        lines.append("| No repeated messages | 0 |")
+
     lines.extend(["", "## 2. Event timeline", "", "| Timestamp | Total | Severity breakdown |", "|---|---:|---|"])
     for bucket in timeline:
         breakdown = ", ".join(
