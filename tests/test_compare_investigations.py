@@ -79,17 +79,6 @@ def test_compare_investigations_reports_deltas_and_json_export(tmp_path):
     current = tmp_path / "current.json"
     output = tmp_path / "comparison.json"
     html_output = tmp_path / "comparison.html"
-    baseline.write_text(
-        json.dumps(_report(100, 5, None, None, "2026-01-01T00:00:00Z", "2026-01-01T00:59:59Z")),
-        encoding="utf-8",
-    )
-    current.write_text(
-        json.dumps(
-            _report(140, 12, "error_spike", "high", "2026-01-02T00:00:00Z", "2026-01-02T00:59:59Z")
-        ),
-        encoding="utf-8",
-    )
-
     baseline_payload = _report(
         100, 5, None, None, "2026-01-01T00:00:00Z", "2026-01-01T00:59:59Z"
     )
