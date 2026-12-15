@@ -70,6 +70,7 @@ uv run logscope analyze path\to\application.jsonl --anomalies-json anomalies.jso
 uv run logscope analyze path\\to\\application.jsonl --root-cause-json root-cause.json --root-cause-html root-cause.html --interval hour --root-cause-lookback 2
 uv run logscope analyze path\\to\\application.jsonl --investigation-html investigation-report.html --investigation-json investigation-report.json --interval hour
 uv run logscope validate-investigation investigation-report.json
+uv run logscope compare-investigations previous-report.json current-report.json --json comparison.json
 ```
 
 Supported severity names are TRACE, DEBUG, INFO, WARNING, WARN, ERROR, and CRITICAL. Unrecognized text-log lines are retained as entries with an UNKNOWN level rather than discarded.
@@ -114,6 +115,16 @@ A candidate observed before the first anomaly signal is labeled **precursor**; o
 Validate a generated or received version 1 JSON report with `uv run logscope validate-investigation path\\to\\investigation-report.json`. The command checks the bundled JSON Schema, report type and version, required fields, data types, and consistency between declared item counts and array lengths. It exits with code `0` for a valid report and `2` when the report cannot be parsed or fails validation. Supply `--schema path\\to\\custom.schema.json` to validate against a custom Draft 2020-12 schema.
 
 Use `--investigation-html` and/or `--investigation-json` in the CLI to generate consolidated reports combining the analysis summary, severity counts, event timeline, detected anomalies, correlated incidents, and ranked root-cause evidence. The JSON format includes a report type and format version for downstream integrations, along with explicit interpretation metadata. A Draft 2020-12 JSON Schema for version 1 is published at `src/logscope/schemas/investigation-report-v1.schema.json`; the test suite validates generated reports against it. Consumers should check `report_type` and `format_version` before processing. Version 1 permits additive unknown properties; incompatible structural changes require a new format version and schema. The desktop application provides the same outputs through the **Investigation HTML** and **Investigation JSON** export buttons after an analysis has completed. Both paths use the selected analysis interval and the configured anomaly and incident defaults. Evidence scores are heuristic triage aids, and temporal correlation or precedence does not establish causation. HTML content derived from log data is escaped before rendering.
+
+## Comparing investigation reports
+
+Use `compare-investigations` to compare two validated version 1 JSON reports:
+
+```powershell
+uv run logscope compare-investigations previous-report.json current-report.json --json comparison.json
+```
+
+The first report is the baseline and the second is the current snapshot. Reports must use the same timeline interval. The comparison includes total entries, timeline buckets, severity counts, anomaly counts by type and severity, incident counts by severity, and root-cause evidence status/candidate counts when present. It reports absolute deltas and identifies increases, decreases, or unchanged values. Different source labels are allowed but produce a warning. Both reports are checked against the bundled v1 schema and their declared array counts are verified. Use comparable time windows, filters, and collection coverage; differences are descriptive and do not establish causation.
 
 ## Input formats
 
