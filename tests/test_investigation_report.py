@@ -339,7 +339,6 @@ def test_cli_exports_consolidated_investigation_markdown(tmp_path):
     assert "Temporal correlation and precedence do not prove causation." in markdown
 
 
-
 def test_markdown_investigation_includes_root_cause_evidence(tmp_path):
     source = tmp_path / "service.log"
     lines = []
