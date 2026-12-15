@@ -337,3 +337,46 @@ def test_cli_exports_consolidated_investigation_markdown(tmp_path):
     assert "## 5. Root-cause evidence review" in markdown
     assert r"service started \| node-a" in markdown
     assert "Temporal correlation and precedence do not prove causation." in markdown
+
+
+
+def test_markdown_investigation_includes_root_cause_evidence(tmp_path):
+    source = tmp_path / "service.log"
+    lines = []
+    for hour in range(5):
+        lines.extend(
+            f"2026-01-01T{hour:02d}:{minute:02d}:00 INFO routine event"
+            for minute in range(5)
+        )
+    lines.extend(
+        [
+            "2026-01-01T04:50:00 WARNING connection pool degraded",
+            "2026-01-01T04:55:00 WARNING connection pool degraded",
+        ]
+    )
+    lines.extend(
+        f"2026-01-01T05:{minute:02d}:00 ERROR database timeout"
+        for minute in range(6)
+    )
+    source.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    report = tmp_path / "investigation.md"
+
+    result = runner.invoke(
+        app,
+        [
+            "analyze",
+            str(source),
+            "--investigation-markdown",
+            str(report),
+            "--interval",
+            "hour",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    markdown = report.read_text(encoding="utf-8")
+    assert "## 5. Root-cause evidence review" in markdown
+    assert "candidate_found" in markdown
+    assert "connection pool degraded" in markdown
+    assert "precursor" in markdown
+    assert "Occurred before the first anomaly signal." in markdown
