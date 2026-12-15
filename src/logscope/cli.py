@@ -93,11 +93,13 @@ def validate_investigation(
             validator.iter_errors(payload),
             key=lambda error: (list(map(str, error.absolute_path)), error.message),
         )
+        issues = []
         for error in errors:
             location = "$" + "".join(
                 f"[{part}]" if isinstance(part, int) else f".{part}"
                 for part in error.absolute_path
             )
+            issues.append(f"{location}: {error.message}")
             console.print(f"[red]Invalid:[/red] {location}: {error.message}")
 
         consistency_checks = (
@@ -116,18 +118,19 @@ def validate_investigation(
             except (KeyError, TypeError):
                 continue
             if isinstance(items_value, list) and count_value != len(items_value):
-                console.print(
-                    f"[red]Invalid:[/red] $.{label}: declared count {count_value!r} "
+                issue = (
+                    f"$.{label}: declared count {count_value!r} "
                     f"does not match {len(items_value)} item(s)."
                 )
-                errors.append(None)
+                issues.append(issue)
+                console.print(f"[red]Invalid:[/red] {issue}")
 
     except (OSError, json.JSONDecodeError, SchemaError, ValueError) as exc:
         console.print(f"[red]Validation failed:[/red] {exc}")
         raise typer.Exit(code=2) from exc
 
-    if errors:
-        console.print(f"[red]Validation failed:[/red] {len(errors)} issue(s) found.")
+    if issues:
+        console.print(f"[red]Validation failed:[/red] {len(issues)} issue(s) found.")
         raise typer.Exit(code=2)
 
     console.print(
