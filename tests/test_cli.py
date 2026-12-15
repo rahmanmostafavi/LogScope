@@ -377,4 +377,3 @@ def test_analyze_cli_preserves_mixed_jsonl_records_and_utf8_bom(tmp_path):
     messages = {item["message"] for item in report["top_messages"]}
     assert "not-json ERROR malformed event" in messages
     assert "42" in messages
-
