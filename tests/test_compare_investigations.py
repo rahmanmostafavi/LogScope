@@ -146,3 +146,39 @@ def test_compare_investigations_rejects_invalid_report_count(tmp_path):
 
     assert result.exit_code == 2
     assert "anomalies.count declares 1" in result.output
+
+
+def test_compare_investigations_filters_metrics(tmp_path):
+    baseline = tmp_path / "baseline.json"
+    current = tmp_path / "current.json"
+    output = tmp_path / "filtered-comparison.json"
+    first = _report(100, 5, None, None, "2026-01-01T00:00:00Z", "2026-01-01T00:59:59Z")
+    second = _report(
+        140, 12, "error_spike", "high", "2026-01-02T00:00:00Z", "2026-01-02T00:59:59Z"
+    )
+    baseline.write_text(json.dumps(first), encoding="utf-8")
+    current.write_text(json.dumps(second), encoding="utf-8")
+
+    result = runner.invoke(
+        app,
+        [
+            "compare-investigations",
+            str(baseline),
+            str(current),
+            "--search",
+            "summary.level",
+            "--change",
+            "increased",
+            "--min-abs-delta",
+            "5",
+            "--json",
+            str(output),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "Metrics shown: 1 /" in result.output
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    assert [item["name"] for item in payload["metrics"]] == ["summary.level.ERROR"]
+    assert payload["metric_filter"]["matched_count"] == 1
+    assert payload["metric_filter"]["search"] == "summary.level"
